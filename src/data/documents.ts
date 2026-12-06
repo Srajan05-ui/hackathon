@@ -1,4 +1,3 @@
-import { ticket } from '../mock'
 import faq from './faq.json'
 import stationGuides from './station-guides.json'
 
@@ -38,11 +37,4 @@ async function readDocument<T extends { version: number }>(key: string, bundled:
 
 export const stationGuide = readDocument('station-guides', stationGuides)
 
-export const sampleAnswers = readDocument('faq:en', faq)
-  .then(document => document.entries.map(entry => ({
-    ...entry,
-    answer: entry.answer
-      .replaceAll('{platform}', ticket.platform)
-      .replaceAll('{gate}', ticket.gate)
-      .replaceAll('{coach}', ticket.coach),
-  })))
+export const assistantFaq = readDocument('faq:en', faq)

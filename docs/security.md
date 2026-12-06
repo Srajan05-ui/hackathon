@@ -13,3 +13,5 @@ Verify cross-account isolation with a two-passenger test, concurrent booking, ca
 See [authentication](auth.md), [database](database.md) and [API](api.md).
 
 Phase 3 keeps the browser document database limited to public station guides and FAQ templates. The Supabase client accepts a publishable or legacy anon key. Its profile trigger runs only on Auth inserts and uses signup metadata solely to initialize the display name. See [data stores](data-stores.md).
+
+Phase 9 sends only an opted-in general question and its selected language to the optional Gemini endpoint. The application resolves booking-specific questions locally from owner-scoped data. Phase 10 keeps private API responses out of the service worker cache. The Cloudflare forwarding function sends only the defined request headers and limits body size. The Python upstream client rejects redirects to avoid forwarding credentials to another host.

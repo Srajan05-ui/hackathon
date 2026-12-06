@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 8 adds the Python application API, live simulated train tracking and passenger notifications. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phases 9 and 10 add the multilingual travel assistant, speech controls, and an installable PWA. See the [Oracle Cloud and Cloudflare deployment guide](docs/deployment.md). The project also supports Supabase email authentication, optional SMS OTP and a public document store.
 
 | Topic | Documents |
 | --- | --- |
@@ -13,6 +13,7 @@ The [repository audit and roadmap](docs/phase-0-audit.md) record the starting po
 | Identity and privacy | [Authentication](docs/auth.md), [security](docs/security.md) |
 | Persistence and interfaces | [Database](docs/database.md), [data stores](docs/data-stores.md), [API](docs/api.md) |
 | Version control and CI | [GitHub workflow](docs/githubactions.md) |
+| Release | [Deployment](docs/deployment.md), [test report](docs/testing-report.md) |
 
 ## Frontend preview
 
@@ -86,9 +87,24 @@ Set `SUPABASE_SERVICE_ROLE_KEY` only on the Python server to enable the notifica
 Verification commands:
 
 ```sh
-python3 -m unittest backend.test_simulation
+python3 -m unittest backend.test_simulation backend.test_assistant
 MAHSR_TRACKING_E2E=1 npm run test:e2e -- tests/tracking.spec.ts
 docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase8.sql
 ```
 
 Run the existing configured booking and search tests with the Python API connected to the same disposable Supabase stack. The notification SQL test rolls back its synthetic records.
+
+## Assistant, voice and PWA
+
+The language menu offers English, Hindi, Marathi and Gujarati for the assistant and shared controls. Open **Travel assistant** for suggested questions about a booking. Voice input is available in supporting browsers with microphone permission. Station routes, boarding instructions and assistant answers can also be read aloud where device speech synthesis is available.
+
+For optional Gemini help, set `GEMINI_API_KEY` and `GEMINI_MODEL` on the Python server. After signing in, opt in from the assistant. General questions can be sent to Gemini with no booking context. The local FAQ remains available if the provider is disabled or unavailable.
+
+Production builds emit a service worker and application manifest. Install from a supported browser. The station guide and corridor map can be reopened offline after the first successful load. Account data, bookings, ticket verification and tracking require a connection.
+
+```sh
+npm run lint
+npm run build
+node --test scripts/test-hosting.mjs
+MAHSR_PWA_E2E=1 MAHSR_E2E_PORT=4173 npm run test:e2e -- tests/assistant-pwa.spec.ts
+```

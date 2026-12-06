@@ -1,15 +1,23 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { Children, useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AlertCircle, X } from 'lucide-react'
+
+function useChildText(children: ReactNode) {
+  const { t } = useTranslation()
+  return Children.map(children, child => typeof child === 'string'
+    ? child.replace(/^(\s*)(.*?)(\s*)$/s, (_, before, text, after) => before + (text ? t(text) : '') + after)
+    : child)
+}
 
 type Tone = 'primary' | 'secondary' | 'light'
 
 export function Action({ to, children, tone = 'primary' }: { to: string; children: ReactNode; tone?: Tone }) {
-  return <Link className={`button ${tone}`} to={to}>{children}</Link>
+  return <Link className={`button ${tone}`} to={to}>{useChildText(children)}</Link>
 }
 
 export function Button({ children, tone = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone }) {
-  return <button className={`button ${tone} ${className}`} {...props}>{children}</button>
+  return <button className={`button ${tone} ${className}`} {...props}>{useChildText(children)}</button>
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -17,11 +25,13 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 }
 
 export function Page({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return <div className="wrap inner"><div className="page-heading"><h1>{title}</h1><p>{description}</p></div>{children}</div>
+  const { t } = useTranslation()
+  return <div className="wrap inner"><div className="page-heading"><h1>{t(title)}</h1><p>{t(description)}</p></div>{children}</div>
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="field"><span>{label}</span>{children}</label>
+  const { t } = useTranslation()
+  return <label className="field"><span>{t(label)}</span>{children}</label>
 }
 
 export function ErrorMessage({ children }: { children: ReactNode }) {
@@ -29,7 +39,8 @@ export function ErrorMessage({ children }: { children: ReactNode }) {
 }
 
 export function Loading() {
-  return <div className="loading" role="status"><span />Loading…</div>
+  const { t } = useTranslation()
+  return <div className="loading" role="status"><span />{t("Loading…")}</div>
 }
 
 export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {

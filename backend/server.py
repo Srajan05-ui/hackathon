@@ -13,9 +13,12 @@ from threading import Thread
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request
+
+from .transport import open_request as urlopen
 from uuid import UUID
 
+from .assistant import LANGUAGES, optional_answer
 from .simulation import CORRIDOR, Run, due_events, sample_run, snapshot
 
 PUBLIC_RPC = {"search_runs", "get_seat_map", "verify_ticket"}
@@ -208,6 +211,16 @@ class Handler(BaseHTTPRequestHandler):
             if not rows:
                 raise ApiError(404, "Notification not found")
             return None
+        if self.command == "POST" and url.path == "/api/assistant":
+            token = self.token(required=True)
+            body = self.body()
+            question, language = body.get("question"), body.get("language")
+            if not isinstance(question, str) or not 1 <= len(question.strip()) <= 240 or not isinstance(language, str) or language not in LANGUAGES:
+                raise ApiError(400, "Enter a valid railway question")
+            profile = self.db.call("GET", "profiles?select=id&limit=1", token=token)
+            if not profile:
+                raise ApiError(403, "Passenger profile unavailable")
+            return {"answer": optional_answer(question.strip(), language)}
         if self.command == "POST" and url.path.startswith("/api/rpc/"):
             name = url.path.removeprefix("/api/rpc/")
             if name in PUBLIC_RPC:

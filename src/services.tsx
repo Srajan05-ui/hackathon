@@ -1,12 +1,11 @@
-import { use, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MapPin, MessageCircle, TrainFront } from 'lucide-react'
 import { demoDate } from './mock'
 import { loadBookings, type BookingSummary } from './data/booking'
 import { trainTime, useTracking } from './data/tracking'
 import { Notifications } from './notifications'
 import { isPreview } from './data/supabase'
-import { sampleAnswers } from './data/documents'
-import { Action, Button, Card, ErrorMessage, Field, Loading, Page } from './ui'
+import { Action, Card, ErrorMessage, Loading, Page } from './ui'
 
 const dashboardTime = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
@@ -65,33 +64,9 @@ function JourneyCard({ booking }: { booking: BookingSummary }) {
   </Card>
 }
 
-function Assistant() {
-  const answers = use(sampleAnswers)
-  const [messages, setMessages] = useState<{ question: string; answer: string }[]>([])
-  const [input, setInput] = useState('')
-  function ask(question: string) {
-    const text = question.trim()
-    if (!text) return
-    const answer = answers.find(item => item.question.toLowerCase() === text.toLowerCase())?.answer
-    setMessages(previous => [...previous, { question: text, answer: answer ?? 'Try one of the suggested questions to view a sample answer.' }])
-    setInput('')
-  }
-  return <Page title="Travel assistant" description="Preview the conversation interface with sample trip answers.">
-    <Card className="chat-card">
-      <div className="row wrap-row">{answers.map(item => <Button key={item.question} tone="secondary" type="button" onClick={() => ask(item.question)}>{item.question}</Button>)}</div>
-      <div className="chat-log" role="log" aria-label="Travel assistant conversation">{messages.map((message, index) => <div key={index}><p className="chat-question">{message.question}</p><p className="chat-answer">{message.answer}</p></div>)}</div>
-      <form className="row chat-form" onSubmit={event => { event.preventDefault(); ask(input) }}>
-        <Field label="Message"><input required value={input} onChange={event => setInput(event.target.value)} placeholder="Ask about your sample trip" /></Field>
-        <Button type="submit">Send</Button>
-      </form>
-    </Card>
-  </Page>
-}
-
 export default function Services({ page }: { page: string }) {
   switch (page) {
     case 'dashboard': return <Dashboard />
-    case 'assistant': return <Assistant />
     default: return <ErrorMessage>Service unavailable.</ErrorMessage>
   }
 }

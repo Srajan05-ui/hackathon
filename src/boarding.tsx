@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { SpeakButton } from './voice'
 import { useSearchParams } from 'react-router-dom'
 import { Clock3, MapPin, Ticket } from 'lucide-react'
 import { confirmBoarding, loadBookings, type BookingSummary } from './data/booking'
@@ -84,6 +86,12 @@ function BoardingDetails({ id }: { id: string | null }) {
 }
 
 function BoardingSummary({ booking, now, onConfirm }: { booking: BookingSummary; now: number; onConfirm: () => void }) {
+  const { t } = useTranslation()
+  const instructions = [
+    t('Enter the station and proceed through security.'),
+    t('Keep your digital ticket ready at the boarding gate.'),
+    t('Follow the platform signs to your coach position and find your assigned seat.'),
+  ]
   const departure = booking.departure_at ? Date.parse(booking.departure_at) : NaN
   const opening = departure - boardingWindowMs
   const cancelled = booking.status === 'cancelled'
@@ -116,14 +124,13 @@ function BoardingSummary({ booking, now, onConfirm }: { booking: BookingSummary;
       })}</ul>
     </Card>
     <Card>
-      <h2>Boarding instructions</h2>
+      <h2>{t("Boarding instructions")}</h2>
       {cancelled ? <p>This booking has been cancelled.</p> : <>
         <ol className="station-steps">
-          <li>Enter the station and proceed through security.</li>
-          <li>Keep your digital ticket ready at the boarding gate.</li>
-          <li>Follow the platform signs to your coach position and find your assigned seat.</li>
+          {instructions.map(instruction => <li key={instruction}>{instruction}</li>)}
         </ol>
         <div className="row wrap-row">
+          <SpeakButton text={instructions.join(' ')} label="Read boarding instructions" />
           <Action to={`/station?${mapParams}`} tone="secondary"><MapPin size={17} /> {mappedDestination ? 'Directions to coach' : 'Open station guide'}</Action>
           <Action to={`/ticket?booking=${booking.id}`} tone="secondary"><Ticket size={17} /> Digital ticket</Action>
         </div>

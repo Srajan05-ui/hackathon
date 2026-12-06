@@ -8,3 +8,5 @@ test-results/
 supabase/.temp/
 
 __pycache__/
+
+*.env

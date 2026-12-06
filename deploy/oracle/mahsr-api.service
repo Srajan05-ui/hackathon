@@ -1,0 +1,23 @@
+[Unit]
+Description=MAHSR Connect Python API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mahsr
+Group=mahsr
+WorkingDirectory=/opt/mahsr-connect
+EnvironmentFile=/etc/mahsr-connect/backend.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/mahsr-connect/.venv/bin/gunicorn --bind 127.0.0.1:8009 --workers 2 --threads 4 --timeout 25 --no-control-socket backend.wsgi:application
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

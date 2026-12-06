@@ -87,7 +87,6 @@ input, select { height: 45px; width: 100%; min-width: 0; padding: 8px 10px; bord
 .tag { display: inline-block; font-size: .75rem; font-weight: 750; color: #164587; background: #eaf2ff; border-radius: 6px; padding: 4px 8px; }
 .seat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 315px; gap: 8px; margin-top: 16px; }
 .seat { min-height: 44px; border: 1px solid #9db7d5; border-radius: 7px; font-weight: 700; background: #eaf3ff; }
-.seat:nth-child(4n + 2) { margin-right: 5px; }
 .seat.picked { background: var(--blue); color: #fff; }
 .seat:disabled { opacity: .65; cursor: default; }
 .seat[aria-label$="booked"] { text-decoration: line-through; background: #eff1f4; }

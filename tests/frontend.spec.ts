@@ -31,7 +31,7 @@ for (const width of [320, 768, 1440]) {
   })
 }
 
-test('guest can validate, search, choose a seat and preview the confirmation', async ({ page }) => {
+test('guest can validate, book a simulated seat, see history and cancel', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox', { name: 'To', exact: true }).selectOption('BKC')
   await page.getByRole('button', { name: 'Search trains' }).click()
@@ -46,16 +46,25 @@ test('guest can validate, search, choose a seat and preview the confirmation', a
   await page.getByRole('link', { name: 'Choose seats' }).first().click()
   await expect(page.getByRole('button', { name: 'C1 1A, window, booked' })).toBeDisabled()
   await page.getByRole('button', { name: 'C1 1B, accessible' }).click()
-  await page.getByRole('link', { name: 'Review booking' }).click()
+  const seatMapUrl = page.url()
+  await page.getByRole('button', { name: 'Review booking' }).click()
   await expect(page.getByText('Seats: C1 1B')).toBeVisible()
-  await page.getByLabel('Passenger 1 name').fill('Demo Rider')
-  await page.getByRole('button', { name: 'Preview confirmation' }).click()
+  await page.getByLabel(/Passenger 1 name/).fill('Demo Rider')
+  await page.getByRole('button', { name: 'Simulate payment and book' }).click()
+  await expect(page.getByRole('heading', { name: 'Booking confirmed' })).toBeVisible()
+  await expect(page.getByText(/^DEMO-[A-F0-9]{32}$/)).toBeVisible()
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('Demo Rider')
+  await page.getByRole('link', { name: 'View booking history' }).click()
+  await expect(page.getByText('Confirmed', { exact: true })).toBeVisible()
+  await page.goto(seatMapUrl)
+  await expect(page.getByRole('button', { name: 'C1 1B, accessible, booked' })).toBeDisabled()
+  await page.goto('/bookings')
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Preview confirmation' }).click()
-  await page.getByRole('link', { name: 'Open sample ticket' }).click()
-  await expect(page.getByText('DEMO-1042')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click()
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible()
+  await page.goto(seatMapUrl)
+  await expect(page.getByRole('button', { name: 'C1 1B, accessible', exact: true })).toBeEnabled()
 })
 
 test('mobile navigation connects dashboard and station facilities', async ({ page }) => {

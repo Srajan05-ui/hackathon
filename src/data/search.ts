@@ -1,4 +1,5 @@
 import { demoDate, stations, trains } from '../mock'
+import { sampleSeatMap } from './booking'
 import { isPreview, supabase } from './supabase'
 
 export type Station = { code: string; name: string; region: string }
@@ -47,10 +48,13 @@ export async function searchRuns(journey: Journey, signal: AbortSignal): Promise
     const end = stations.findIndex(station => station.code === journey.to)
     const stops = stations.slice(Math.min(start, end) + 1, Math.max(start, end)).map(station => station.name)
     if (start > end) stops.reverse()
-    return trains.filter(train => train.seats >= journey.party).map(train => ({
-      ...train, number: `HSR ${train.id}`, minutes: train.id === '103' ? 145 : 127,
-      fare: train.fare + (journey.travelClass === 'Business' ? 900 : 0), stops,
-    }))
+    return trains.map(train => {
+      const map = sampleSeatMap(train.id, journey)
+      return {
+        ...train, number: map.train_number, minutes: train.id === '103' ? 145 : 127,
+        fare: map.fare_paise / 100, seats: map.seats.filter(seat => seat.available).length, stops,
+      }
+    }).filter(train => train.seats >= journey.party)
   }
   if (!supabase) throw new Error('Train search is unavailable until Supabase is configured.')
   const result = await supabase.rpc('search_runs', {

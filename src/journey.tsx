@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeftRight, ArrowRight, Clock3, MapPin, Navigation, Search, Ticket, TrainFront } from 'lucide-react'
-import { coaches, demoDate, inr, seatLetters, seatRows, stationName, stations, trains } from './mock'
+import { demoDate, inr, stationName, stations } from './mock'
 import { lastSearchDate, loadStations, parseJourney, searchRuns, type SearchResult, type Station } from './data/search'
 import { isPreview } from './data/supabase'
-import { Action, Button, Card, ErrorMessage, Field, Loading, Modal, Page } from './ui'
+import { Action, Button, Card, ErrorMessage, Field, Loading, Page } from './ui'
 
 function JourneyForm() {
   const [query] = useSearchParams()
@@ -132,79 +132,9 @@ function JourneyResults({ query }: { query: string }) {
         <div><span className="tag">{train.number}</span><h2>{train.name}</h2><p>{travelClass} · {train.seats} sample seats</p></div>
         <div><strong>{train.depart} → {train.arrive}</strong><p><Clock3 size={15} /> {Math.floor(train.minutes / 60)}h {train.minutes % 60}m · {train.stops.length ? train.stops.join(', ') : 'Direct'}</p></div>
         <div><strong>{inr(train.fare)}</strong><p>Estimated per passenger</p>
-          <Action to={isPreview ? `/seats/${train.id}?${params}` : `/seats/${train.id}?${params}&service=${encodeURIComponent(train.number)}`}>{isPreview ? 'Choose seats' : 'Select train'} <ArrowRight size={16} /></Action>
+          <Action to={`/seats/${train.id}?${params}`}>{isPreview ? 'Choose seats' : 'Select train'} <ArrowRight size={16} /></Action>
         </div>
       </Card>)}</div>
     </>}
-  </Page>
-}
-
-export function Seats() {
-  const [params] = useSearchParams()
-  if (!isPreview) {
-    const service = params.get('service')
-    return <Page title="Choose your seats" description={service ? `${service} · Simulated service selected` : 'Select a simulated service from the planner.'}>
-      <Card><h2>Seat selection preview</h2><p>Live seat selection and booking will be connected in Phase 5.</p><Action to={`/trains?${params}`}>Back to train results</Action></Card>
-    </Page>
-  }
-  return <PreviewSeats />
-}
-
-function PreviewSeats() {
-  const { id } = useParams()
-  const train = trains.find(item => item.id === id)
-  const [params] = useSearchParams()
-  const [coachId, setCoachId] = useState(coaches[0].id)
-  const [selected, setSelected] = useState<string[]>([])
-  const count = Number(params.get('party'))
-  const limit = count >= 1 && count <= 6 && Number.isInteger(count) ? count : 1
-  const coach = coaches.find(item => item.id === coachId) ?? coaches[0]
-  const next = new URLSearchParams(params)
-  next.set('train', id ?? '')
-  next.delete('seat')
-  selected.forEach(seat => next.append('seat', seat))
-
-  if (!train) return <Page title="Train unavailable" description="Choose a sample service to preview its coach layout."><Action to="/trains">See train results</Action></Page>
-  return <Page title="Choose your seats" description={`${train.name} · HSR ${train.id} · Sample coach layout`}>
-    <div className="split">
-      <Card>
-        <h2>Coach</h2>
-        <div className="row wrap-row">{coaches.map(item => <Button key={item.id} type="button" tone={coachId === item.id ? 'primary' : 'secondary'} aria-pressed={coachId === item.id} onClick={() => setCoachId(item.id)}>{item.id}</Button>)}</div>
-        <div className="seat-grid" aria-label={`Coach ${coachId} seats`}>
-          {seatRows.flatMap(row => seatLetters.map(letter => {
-            const label = `${row}${letter}`
-            const key = `${coachId} ${label}`
-            const booked = coach.occupied.includes(label)
-            const active = selected.includes(key)
-            const type = label === '1B' ? 'accessible' : letter === 'A' || letter === 'D' ? 'window' : 'aisle'
-            return <button className={`seat ${active ? 'picked' : ''}`} key={label} disabled={booked || (!active && selected.length >= limit)} aria-pressed={active} aria-label={`${key}, ${type}${booked ? ', booked' : ''}`} onClick={() => setSelected(active ? selected.filter(item => item !== key) : [...selected, key])}>{label}{label === '1B' ? ' ♿' : ''}</button>
-          }))}
-        </div>
-        <p className="muted">A and D are window seats. B and C are aisle seats. Struck-through seats are booked.</p>
-      </Card>
-      <Card><h2>Seat summary</h2><p aria-live="polite">{selected.length} of {limit} selected</p>
-        <p>{selected.join(', ') || 'Select a seat from the coach layout.'}</p>
-        {selected.length > 0 && <p><strong>{inr((train.fare + (params.get('class') === 'Business' ? 900 : 0)) * selected.length)}</strong> estimated fare</p>}
-        {selected.length === limit && <Action to={`/booking?${next}`}>Review booking <ArrowRight size={16} /></Action>}
-      </Card>
-    </div>
-  </Page>
-}
-
-export function Booking() {
-  const [params] = useSearchParams()
-  const [show, setShow] = useState(false)
-  const train = trains.find(item => item.id === params.get('train')) ?? trains[0]
-  const seats = params.getAll('seat')
-  const fare = train.fare + (params.get('class') === 'Business' ? 900 : 0)
-  return <Page title="Review booking" description="Preview the passenger details and fare summary for a sample journey.">
-    <div className="split">
-      <Card><h2>Passenger details</h2><form className="stack" onSubmit={event => { event.preventDefault(); setShow(true) }}>
-        {(seats.length ? seats : ['Sample seat']).map((seat, index) => <Field key={`${seat}-${index}`} label={`Passenger ${index + 1} name`}><input required placeholder="Demo passenger" autoComplete="off" /></Field>)}
-        <Button type="submit">Preview confirmation</Button>
-      </form></Card>
-      <Card><h2>Trip summary</h2><p>{stationName(params.get('from') ?? 'BKC')} → {stationName(params.get('to') ?? 'ADI')}</p><p>{train.name} · {params.get('date') ?? demoDate()}</p><p>Seats: {seats.join(', ') || 'C1 4A'}</p><strong>{inr(fare * Math.max(seats.length, 1))} estimated total</strong></Card>
-    </div>
-    {show && <Modal title="Confirmation preview" onClose={() => setShow(false)}><p>This screen previews the confirmation layout. Open the sample ticket to see the passenger view.</p><p><Action to="/ticket" tone="secondary">Open sample ticket</Action></p></Modal>}
   </Page>
 }

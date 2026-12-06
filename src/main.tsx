@@ -4,7 +4,8 @@ import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-
 import { Menu, TrainFront, UserRound, X } from 'lucide-react'
 import { Account, ProfilePage } from './account'
 import { AuthProvider, RequirePassenger, useAuth } from './auth'
-import { Landing, Planner, Results, Seats, Booking } from './journey'
+import { Landing, Planner, Results } from './journey'
+import { Booking, BookingHistory, Seats } from './booking'
 import { Action, ErrorMessage, Loading, Page } from './ui'
 import './style.css'
 
@@ -50,6 +51,7 @@ function App() {
           <Route path="/trains" element={<Results />} />
           <Route path="/seats/:id" element={<Seats />} />
           <Route path="/booking" element={<RequirePassenger><Booking /></RequirePassenger>} />
+          <Route path="/bookings" element={<RequirePassenger><BookingHistory /></RequirePassenger>} />
           <Route path="/login" element={<Account key="login" mode="login" />} />
           <Route path="/register" element={<Account key="register" mode="register" />} />
           <Route path="/recover" element={<Account key="recover" mode="recover" />} />

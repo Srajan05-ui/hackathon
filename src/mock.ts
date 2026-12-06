@@ -14,9 +14,9 @@ export const stations = [
 ]
 
 export const trains = [
-  { id: '101', name: 'Corridor Express', depart: '08:00', arrive: '10:07', fare: 2450, seats: 36 },
-  { id: '103', name: 'Western Express', depart: '11:15', arrive: '13:40', fare: 2200, seats: 24 },
-  { id: '105', name: 'Evening Express', depart: '17:30', arrive: '19:37', fare: 2600, seats: 18 },
+  { id: '101', name: 'Corridor Express', depart: '08:00', arrive: '10:07', fare: 2450 },
+  { id: '103', name: 'Western Express', depart: '11:15', arrive: '13:40', fare: 2200 },
+  { id: '105', name: 'Evening Express', depart: '17:30', arrive: '19:37', fare: 2600 },
 ]
 
 export const passenger = { name: 'Demo Passenger', email: 'passenger@example.com' }

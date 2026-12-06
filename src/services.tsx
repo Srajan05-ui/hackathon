@@ -7,7 +7,7 @@ import { Action, Button, Card, ErrorMessage, Field, Page } from './ui'
 
 function Dashboard() {
   if (!isPreview) return <Page title="My journey" description="Your passenger account is active.">
-    <Card><h2>Passenger services</h2><p>Manage your profile or explore sample train schedules.</p><div className="row wrap-row"><Action to="/profile">Passenger profile</Action><Action to="/plan" tone="secondary">Plan a journey</Action></div></Card>
+    <Card><h2>Passenger services</h2><p>Manage your profile or explore sample train schedules.</p><div className="row wrap-row"><Action to="/profile">Passenger profile</Action><Action to="/bookings" tone="secondary">Booking history</Action><Action to="/plan" tone="secondary">Plan a journey</Action></div></Card>
   </Page>
   return <Page title="My journey" description={`Welcome, ${passenger.name}. This dashboard uses a sample itinerary.`}>
     <Card className="journey-banner">
@@ -19,7 +19,7 @@ function Dashboard() {
     <div className="three-grid section-gap">
       <Card><TrainFront /><h3>Train status</h3><p>See arrival estimates and station progress.</p><Action to="/track" tone="light">Track train</Action></Card>
       <Card><MapPin /><h3>Station guide</h3><p>Find the boarding gate and station facilities.</p><Action to="/station" tone="light">Explore station</Action></Card>
-      <Card><MessageCircle /><h3>Passenger services</h3><p>View your sample profile or ask a travel question.</p><div className="row wrap-row"><Action to="/profile" tone="light">Profile</Action><Action to="/assistant" tone="light">Assistant</Action></div></Card>
+      <Card><MessageCircle /><h3>Passenger services</h3><p>View your sample profile or ask a travel question.</p><div className="row wrap-row"><Action to="/profile" tone="light">Profile</Action><Action to="/bookings" tone="light">Booking history</Action><Action to="/assistant" tone="light">Assistant</Action></div></Card>
     </div>
   </Page>
 }

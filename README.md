@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 4 connects journey planning to the PostgreSQL simulated timetable. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 5 adds coach and seat selection, simulated checkout, and booking history to the PostgreSQL journey planner. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
 
 | Topic | Documents |
 | --- | --- |
@@ -16,7 +16,7 @@ The [repository audit and roadmap](docs/phase-0-audit.md) record the starting po
 
 ## Frontend preview
 
-Phase 2 provides 13 responsive screens backed by shared sample data. Journey planning, result filters, coach selection and confirmation demonstrate navigation and UI states. For real account flows, follow the [local Supabase setup](docs/auth.md#phase-3-implementation-and-local-verification). Booking persistence, ticket issuance and live updates are scheduled for later phases.
+Without a configured Supabase project, the preview supports sample search, seat selection, simulated checkout, booking history and cancellation in the same browser tab. The sample history stores booking summaries without passenger names. For authenticated booking persistence, follow the [local Supabase setup](docs/auth.md#phase-3-implementation-and-local-verification). Digital ticket issuance and live updates are scheduled for later phases.
 
 Use Node.js 24 and npm to run the frontend.
 
@@ -47,3 +47,9 @@ docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERRO
 ```
 
 For the configured browser tests, provide the local Supabase URL and public key, set `VITE_ENABLE_PHONE_OTP=true` and run `MAHSR_SEARCH_E2E=1 npm run test:e2e -- tests/phase4.spec.ts`. The mobile test intercepts OTP requests and uses a synthetic code. The planner test uses the real seeded Data API. Real SMS delivery requires a configured sender. Search, fares and any later payment flow use simulated data and no live gateway.
+
+## Phase 5 booking
+
+Search a simulated journey, choose a train, select one seat per passenger, and review the fare. Enter sample passenger names and choose **Simulate payment and book**. Confirm the reference in **Booking history**. A cancellation releases the seats for this demo journey. The checkout does not collect payment credentials or charge money.
+
+The configured flow requires the Phase 5 migration, the search seed and an authenticated account. To run the API race and checkout tests, provide the local Supabase URL and publishable key along with access tokens for two distinct disposable test passengers as `MAHSR_BOOKING_TEST_FIRST_TOKEN` and `MAHSR_BOOKING_TEST_SECOND_TOKEN`. Run `npm run test:e2e -- tests/booking.spec.ts` against the disposable database. The tests use local test sessions, exercise the real Data API, and cancel the reservations they create. Keep test access tokens out of version control.

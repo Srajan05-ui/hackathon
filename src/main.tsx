@@ -2,6 +2,8 @@ import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Menu, TrainFront, UserRound, X } from 'lucide-react'
+import { Account, ProfilePage } from './account'
+import { AuthProvider, RequirePassenger, useAuth } from './auth'
 import { Landing, Planner, Results, Seats, Booking } from './journey'
 import { Action, ErrorMessage, Loading, Page } from './ui'
 import './style.css'
@@ -21,12 +23,13 @@ function Brand() {
 
 function Header() {
   const [open, setOpen] = useState(false)
+  const { session } = useAuth()
   return <header className="site-header"><div className="wrap header-inner">
     <Brand />
     <button className="icon-button menu-toggle" aria-expanded={open} aria-controls="primary-nav" aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
     <nav id="primary-nav" aria-label="Main navigation" className={open ? 'open' : ''}>
       {navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.text}</NavLink>)}
-      <NavLink className="sign-in" to="/login" onClick={() => setOpen(false)}><UserRound size={16} /> Sign in</NavLink>
+      <NavLink className="sign-in" to={session ? "/profile" : "/login"} onClick={() => setOpen(false)}><UserRound size={16} /> {session ? "Profile" : "Sign in"}</NavLink>
     </nav>
   </div></header>
 }
@@ -46,8 +49,15 @@ function App() {
           <Route path="/plan" element={<Planner />} />
           <Route path="/trains" element={<Results />} />
           <Route path="/seats/:id" element={<Seats />} />
-          <Route path="/booking" element={<Booking />} />
-          {['login', 'register', 'dashboard', 'ticket', 'track', 'station', 'assistant', 'profile'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
+          <Route path="/booking" element={<RequirePassenger><Booking /></RequirePassenger>} />
+          <Route path="/login" element={<Account key="login" mode="login" />} />
+          <Route path="/register" element={<Account key="register" mode="register" />} />
+          <Route path="/recover" element={<Account key="recover" mode="recover" />} />
+          <Route path="/reset-password" element={<Account key="reset" mode="reset" />} />
+          <Route path="/profile" element={<RequirePassenger><ProfilePage /></RequirePassenger>} />
+          <Route path="/dashboard" element={<RequirePassenger><Services page="dashboard" /></RequirePassenger>} />
+          <Route path="/ticket" element={<RequirePassenger><Services page="ticket" /></RequirePassenger>} />
+          {['track', 'station', 'assistant'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
           <Route path="*" element={<Page title="Page unavailable" description="This address does not match a MAHSR Connect page."><ErrorMessage>Check the address or return home.</ErrorMessage><Action to="/">Return home</Action></Page>} />
         </Routes>
       </Suspense>
@@ -56,4 +66,4 @@ function App() {
   </>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><AuthProvider><App /></AuthProvider></BrowserRouter></StrictMode>)

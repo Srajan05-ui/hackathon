@@ -81,3 +81,23 @@ test('mock account and assistant interactions stay usable', async ({ page }) => 
   await page.goto('/unknown')
   await expect(page.getByRole('alert')).toBeVisible()
 })
+
+test('public station and FAQ documents persist locally without passenger records', async ({ page }) => {
+  await page.goto('/station')
+  await expect(page.getByRole('button', { name: 'Accessible lift' })).toBeVisible()
+  const storedKeys = await page.evaluate(() => new Promise<IDBValidKey[]>((resolve, reject) => {
+    const request = indexedDB.open('mahsr-public-documents')
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const db = request.result
+      const transaction = db.transaction('documents')
+      const keys = transaction.objectStore('documents').getAllKeys()
+      transaction.oncomplete = () => {
+        db.close()
+        resolve(keys.result)
+      }
+      transaction.onabort = () => reject(transaction.error)
+    }
+  }))
+  expect(storedKeys).toEqual(['faq:en', 'station-guides'])
+})

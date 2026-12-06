@@ -1,26 +1,14 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { ArrowRight, MapPin, MessageCircle, Printer, QrCode, Ticket, TrainFront } from 'lucide-react'
-import { answers, demoDate, facilities, passenger, stations, ticket, trains } from './mock'
-import { Action, Button, Card, ErrorMessage, Field, Modal, Page } from './ui'
-
-function Account({ register }: { register: boolean }) {
-  const [message, setMessage] = useState('')
-  const title = register ? 'Create an account' : 'Sign in'
-  return <Page title={title} description="Account interface preview. Use sample details only.">
-    <Card className="form-card">
-      <form className="stack" onSubmit={event => { event.preventDefault(); event.currentTarget.reset(); setMessage('This preview does not create a session. You can open the sample dashboard below.') }}>
-        {register && <Field label="Full name"><input required autoComplete="name" /></Field>}
-        <Field label="Email"><input type="email" required autoComplete="email" /></Field>
-        <Field label="Password"><input type="password" required minLength={8} autoComplete={register ? 'new-password' : 'current-password'} /></Field>
-        <Button type="submit">{title}</Button>
-      </form>
-      <p><Action to={register ? '/login' : '/register'} tone="light">{register ? 'Already have an account? Sign in' : 'New passenger? Create an account'}</Action></p>
-      {message && <div role="status"><p>{message}</p><Action to="/dashboard">Open sample dashboard</Action></div>}
-    </Card>
-  </Page>
-}
+import { demoDate, passenger, stations, ticket, trains } from './mock'
+import { isPreview } from './data/supabase'
+import { stationGuide, sampleAnswers } from './data/documents'
+import { Action, Button, Card, ErrorMessage, Field, Page } from './ui'
 
 function Dashboard() {
+  if (!isPreview) return <Page title="My journey" description="Your passenger account is active.">
+    <Card><h2>Passenger services</h2><p>Manage your profile or explore sample train schedules.</p><div className="row wrap-row"><Action to="/profile">Passenger profile</Action><Action to="/plan" tone="secondary">Plan a journey</Action></div></Card>
+  </Page>
   return <Page title="My journey" description={`Welcome, ${passenger.name}. This dashboard uses a sample itinerary.`}>
     <Card className="journey-banner">
       <span className="tag">Upcoming journey</span><h2>Mumbai BKC <ArrowRight size={20} /> Ahmedabad</h2>
@@ -60,12 +48,13 @@ function Tracking() {
 }
 
 function Station() {
-  const [selected, setSelected] = useState(facilities[0].name)
-  const facility = facilities.find(item => item.name === selected)
+  const { facilities } = use(stationGuide)
+  const [selected, setSelected] = useState(facilities[0].id)
+  const facility = facilities.find(item => item.id === selected)
   return <Page title="Station guide" description="Explore the sample Mumbai BKC station layout.">
     <div className="split">
       <Card><h2>Station facilities</h2><div className="station-grid">
-        {facilities.map(item => <Button key={item.name} type="button" tone={selected === item.name ? 'primary' : 'secondary'} aria-pressed={selected === item.name} onClick={() => setSelected(item.name)}><MapPin size={15} />{item.name}</Button>)}
+        {facilities.map(item => <Button key={item.id} type="button" tone={selected === item.id ? 'primary' : 'secondary'} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}><MapPin size={15} />{item.name}</Button>)}
       </div></Card>
       <Card><h2>{facility?.name}</h2><p aria-live="polite">{facility?.location}</p><p>Sample boarding assignment</p><strong>Platform {ticket.platform} · Gate {ticket.gate} · Coach {ticket.coach}</strong></Card>
     </div>
@@ -73,6 +62,7 @@ function Station() {
 }
 
 function Assistant() {
+  const answers = use(sampleAnswers)
   const [messages, setMessages] = useState<{ question: string; answer: string }[]>([])
   const [input, setInput] = useState('')
   function ask(question: string) {
@@ -94,29 +84,13 @@ function Assistant() {
   </Page>
 }
 
-function Profile() {
-  const [show, setShow] = useState(false)
-  return <Page title="Passenger profile" description="View the fields available in the sample profile.">
-    <Card className="form-card"><form className="stack" onSubmit={event => { event.preventDefault(); setShow(true) }}>
-      <Field label="Display name"><input required defaultValue={passenger.name} /></Field>
-      <Field label="Email"><input required type="email" defaultValue={passenger.email} /></Field>
-      <Field label="Preferred language"><select defaultValue="English"><option>English</option><option>Hindi</option><option>Marathi</option><option>Gujarati</option></select></Field>
-      <Button type="submit">Preview profile update</Button>
-    </form></Card>
-    {show && <Modal title="Profile preview" onClose={() => setShow(false)}><p>Your edits are visible for this visit. The preview does not store account details.</p></Modal>}
-  </Page>
-}
-
 export default function Services({ page }: { page: string }) {
   switch (page) {
-    case 'login': return <Account key={page} register={false} />
-    case 'register': return <Account key={page} register />
     case 'dashboard': return <Dashboard />
     case 'ticket': return <DigitalTicket />
     case 'track': return <Tracking />
     case 'station': return <Station />
     case 'assistant': return <Assistant />
-    case 'profile': return <Profile />
     default: return <ErrorMessage>Service unavailable.</ErrorMessage>
   }
 }

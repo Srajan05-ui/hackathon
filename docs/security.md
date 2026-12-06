@@ -11,3 +11,5 @@ Check and allowlist auth callbacks. Avoid logging passwords, identity tokens, QR
 Verify cross-account isolation with a two-passenger test, concurrent booking, canceled ticket verification, authorization of every private operation and absence of server credentials from client bundles.
 
 See [authentication](auth.md), [database](database.md) and [API](api.md).
+
+Phase 3 keeps the browser document database limited to public station guides and FAQ templates. The Supabase client accepts a publishable or legacy anon key. Its profile trigger runs only on Auth inserts and uses signup metadata solely to initialize the display name. See [data stores](data-stores.md).

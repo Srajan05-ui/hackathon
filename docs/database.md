@@ -29,3 +29,9 @@ Index `run_stops(station_id, departure_at)` for search, `bookings(owner_id, crea
 In Phase 3, add ordered SQL migrations under `supabase/migrations/` for reference tables, passenger and journey tables, grants and RLS. Use later migrations for booking RPC, verification and Realtime publication. Put deterministic fixtures in `supabase/seed.sql`. Verify a fresh local reset and upgrade from the prior migration state before applying changes remotely.
 
 See [API contracts](api.md) and [security](security.md).
+
+## Phase 3 implementation
+
+The initial migration creates the railway, passenger and booking schema, explicit Data API grants, indexes and RLS. Auth initializes profiles through a restricted trigger outside the API schema. Passengers can change display name, locale and their own notification read timestamp. The service role holds write access for later server operations. The schema includes the unique occupancy key for overlapping legs. Booking RPC, QR verification and Realtime publication remain scheduled for their implementation phases.
+
+Local Supabase loads the two SQL fixtures listed in `supabase/config.toml`. See [data stores and fixture sources](data-stores.md) for the boundary between the relational database, browser document store and test fixtures.

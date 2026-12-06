@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "guides": {
+    "BKC": {
+      "name": "Mumbai BKC",
+      "simulated": true,
+      "facilities": [
+        {
+          "id": "entrance",
+          "name": "Main entrance",
+          "location": "Ground floor"
+        },
+        {
+          "id": "security",
+          "name": "Security checkpoint",
+          "location": "Ground floor"
+        },
+        {
+          "id": "lounge",
+          "name": "Waiting lounge",
+          "location": "Concourse"
+        },
+        {
+          "id": "gate-b",
+          "name": "Boarding gate B",
+          "location": "Platform 2"
+        },
+        {
+          "id": "lift",
+          "name": "Accessible lift",
+          "location": "Near security"
+        },
+        {
+          "id": "toilets",
+          "name": "Toilets and drinking water",
+          "location": "Concourse"
+        },
+        {
+          "id": "help",
+          "name": "Help desk",
+          "location": "Main entrance"
+        }
+      ]
+    }
+  }
+}

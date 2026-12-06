@@ -16,3 +16,28 @@ Anonymous users can read approved public station and schedule data. Authenticate
 Test confirmation, recovery, sign-out, refresh, expired sessions, return paths and isolation with two user accounts.
 
 See [database](database.md) and [security](security.md).
+
+## Phase 3 implementation and local verification
+
+Configure the app with the two public variables in `.env.example`. Without them, the UI retains its labeled sample mode. With a valid URL and publishable key, the app uses Supabase Auth and requires sessions on the dashboard, profile, booking and ticket routes. Booking and ticket screens still demonstrate mock interfaces. The signed-in dashboard links to account details and journey planning.
+
+Install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) and start Docker, then run:
+
+```sh
+supabase start
+cp .env.example .env.local
+supabase status
+```
+
+Put the local publishable key or legacy anon key in `.env.local` and restart Vite. Use the local address `http://127.0.0.1:3000` for both signup and reset. At `http://127.0.0.1:54324`, Mailpit captures confirmation and recovery messages. Open the links in the same browser that requested them so PKCE has the verifier. For any future hosted project, configure exact HTTPS callback URLs ending in `/login` and `/reset-password`. The browser build accepts only an HTTPS Supabase origin or loopback HTTP for development.
+
+Run the browser auth test against this local stack:
+
+```sh
+MAHSR_AUTH_E2E=1 npm run test:e2e -- tests/auth.spec.ts
+docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase3.sql
+```
+
+The SQL fixture test rolls back its inserts. Run the regular frontend suite with a Vite process that has no Supabase configuration. In Codex Cloud, set `CHROMIUM_PATH=/usr/bin/chromium` for the installed system browser.
+
+Phase 3 verification used PostgreSQL 17, Supabase Auth, PostgREST and Mailpit in a disposable local stack. It covered signup, confirmation, profile persistence, logout, password recovery, and return to the protected page after login. The SQL test verified anonymous reference reads, profile updates by the owner, and isolation of profiles, bookings, ticket details and notifications across two passengers. The managed cloud environment ran out of disk space when unpacking the full Supabase PostgreSQL Docker image. Verification used a smaller PostgreSQL container with the Auth and Data API components. No hosted project was configured.

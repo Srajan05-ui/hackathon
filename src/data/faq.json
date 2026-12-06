@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "locale": "en",
+  "entries": [
+    {
+      "id": "platform",
+      "question": "Where is my platform?",
+      "answer": "Your sample train departs from platform {platform}, through gate {gate}."
+    },
+    {
+      "id": "coach",
+      "question": "Where is my coach?",
+      "answer": "Coach {coach} is shown on your sample ticket. Follow the coach signs on platform {platform}."
+    },
+    {
+      "id": "toilets",
+      "question": "Where are the toilets?",
+      "answer": "In this sample station, toilets and drinking water are on the concourse."
+    }
+  ]
+}

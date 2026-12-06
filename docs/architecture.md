@@ -16,3 +16,5 @@ Use one Vite SPA and a Supabase backend. Organize React code by passenger featur
 Show recoverable network errors while preserving safe planner inputs. Return a seat conflict if inventory changes before confirmation and refresh the seat map. If a booking response is lost, retry with the original idempotency key. On Realtime disconnection, indicate stale journey data and refresh when connectivity returns. If a station route is unavailable, explain the reason and keep facility search available.
 
 Phase 2 verifies the route structure using fixture adapters. Later phases replace adapter implementations while preserving the screen-facing contracts. Use [requirements](prd.md), [API contracts](api.md), [database design](database.md), [security](security.md) and the [roadmap](phase-0-audit.md) to determine each phase's acceptance checks.
+
+Phase 3 uses two storage models. Supabase PostgreSQL holds relational and passenger records. Browser IndexedDB holds versioned public station guides and FAQ documents, with bundled JSON available if browser storage is unavailable. See [data stores](data-stores.md) for ownership and seed data.

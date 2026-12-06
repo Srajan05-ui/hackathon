@@ -1,4 +1,4 @@
-import { coaches, seatLetters, seatRows, stationName, stations, trains } from '../mock'
+import { coaches, demoDate, seatLetters, seatRows, stationName, stations, trains } from '../mock'
 import type { Journey } from './search'
 import { isPreview, supabase } from './supabase'
 
@@ -14,6 +14,7 @@ type BookingReceipt = { id: string; reference: string; total_paise: number; stat
 export type BookingSummary = BookingReceipt & {
   service_date: string; train_name: string; from_name: string; to_name: string; seats: string[]
   train_number?: string; departure_at?: string | null; arrival_at?: string | null; platform?: string | null
+  gate?: string | null; from_code?: string; boarded_at?: string | null
 }
 type Passenger = { seat_id: string; name: string }
 
@@ -93,7 +94,7 @@ export async function submitBooking(run: string, journey: Journey, passengers: P
     const reservation: DemoBooking = {
       id: key, reference: `DEMO-${key.replaceAll('-', '').toUpperCase()}`, total_paise: map.fare_paise * passengers.length,
       status: 'confirmed', service_date: journey.date, train_name: map.train_name, train_number: map.train_number,
-      departure_at: map.departure_at, arrival_at: map.arrival_at, platform: '1',
+      departure_at: map.departure_at, arrival_at: map.arrival_at, platform: '1', gate: 'A', from_code: journey.from,
       from_name: stationName(journey.from), to_name: stationName(journey.to),
       seats: seatIds, run, from: journey.from, to: journey.to, seatIds,
     }
@@ -124,10 +125,25 @@ export async function loadBookings(signal: AbortSignal): Promise<BookingSummary[
 
 export async function cancelBooking(id: string): Promise<void> {
   if (isPreview) {
-    const history = demoHistory().map(booking => booking.id === id ? { ...booking, status: 'cancelled' } : booking)
+    const history = demoHistory().map(booking => booking.id === id && !booking.boarded_at ? { ...booking, status: 'cancelled' } : booking)
     sessionStorage.setItem(demoHistoryKey, JSON.stringify(history))
     return
   }
   const { error } = await bookingClient().rpc('cancel_booking', { booking_id: id })
   if (error) throw new Error('Could not cancel this booking.')
+}
+
+export async function confirmBoarding(id: string): Promise<string> {
+  if (isPreview) {
+    const history = demoHistory()
+    const booking = history.find(item => item.id === id && item.status === 'confirmed' && item.service_date >= demoDate())
+    if (!booking) throw new Error('This booking is unavailable for boarding.')
+    const timestamp = booking.boarded_at ?? new Date().toISOString()
+    const updated = history.map(item => item.id === id ? { ...item, boarded_at: timestamp } : item)
+    sessionStorage.setItem(demoHistoryKey, JSON.stringify(updated))
+    return timestamp
+  }
+  const { data, error } = await bookingClient().rpc('confirm_boarding', { booking_id: id })
+  if (error || typeof data !== 'string') throw new Error('Could not confirm boarding for this booking.')
+  return data
 }

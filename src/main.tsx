@@ -8,6 +8,8 @@ import { Landing, Planner, Results } from './journey'
 import { Booking, BookingHistory, Seats } from './booking'
 import { TicketPage, VerifyTicketPage } from './tickets'
 import { CorridorMap } from './corridor-map'
+import { StationGuide } from './station-guide'
+import { Boarding } from './boarding'
 import { Action, Button, ErrorMessage, Loading, Page } from './ui'
 import './style.css'
 
@@ -75,7 +77,9 @@ function App() {
           <Route path="/ticket" element={<RequirePassenger><TicketPage /></RequirePassenger>} />
           <Route path="/verify-ticket" element={<VerifyTicketPage />} />
           <Route path="/map" element={<CorridorMap />} />
-          {['track', 'station', 'assistant'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
+          <Route path="/station" element={<StationGuide />} />
+          <Route path="/boarding" element={<RequirePassenger><Boarding /></RequirePassenger>} />
+          {['track', 'assistant'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
           <Route path="*" element={<Page title="Page unavailable" description="This address does not match a MAHSR Connect page."><ErrorMessage>Check the address or return home.</ErrorMessage><Action to="/">Return home</Action></Page>} />
         </Routes>
       </Suspense>

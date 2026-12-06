@@ -221,11 +221,12 @@ export function BookingHistory() {
     {!bookings && !error && <Loading />}
     {bookings?.length === 0 && <Card><p>You have no bookings yet.</p><Action to="/plan">Plan a journey</Action></Card>}
     <div className="stack">{bookings?.map(booking => <Card key={booking.id}>
-      <div className="row between wrap-row"><h2>{booking.from_name} → {booking.to_name}</h2><span className="tag">{booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}</span></div>
+      <div className="row between wrap-row"><h2>{booking.from_name} → {booking.to_name}</h2><span className="tag">{booking.status === 'cancelled' ? 'Cancelled' : booking.boarded_at ? 'Boarded' : 'Confirmed'}</span></div>
       <p>{booking.train_name} · {booking.service_date} · {booking.seats.join(', ')}</p>
       <p>{booking.reference} · {currency(booking.total_paise)} simulated total</p>
       <div className="row wrap-row"><Action to={`/ticket?booking=${booking.id}`} tone="light">View digital ticket</Action>
-      {booking.status === 'confirmed' && booking.service_date >= demoDate() && <Button type="button" tone="secondary" onClick={() => setToCancel(booking)}>Cancel booking</Button>}</div>
+      {booking.status === 'confirmed' && <Action to={`/boarding?booking=${booking.id}`} tone="light">Boarding assistance</Action>}
+      {booking.status === 'confirmed' && !booking.boarded_at && booking.service_date >= demoDate() && <Button type="button" tone="secondary" onClick={() => setToCancel(booking)}>Cancel booking</Button>}</div>
     </Card>)}</div>
     {toCancel && <Modal title="Cancel this booking?" onClose={() => { if (!busy) setToCancel(null) }}>
       <p>This releases the seats for {toCancel.reference}.</p>

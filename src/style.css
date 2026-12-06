@@ -168,3 +168,18 @@ progress { width: 100%; accent-color: var(--blue); }
   .no-print, .page-heading, .ticket-selector, .ticket-actions { display: none !important; }
   .ticket-card { break-inside: avoid; }
 }
+
+.station-navigation { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.station-diagram { display: block; width: 100%; margin: 10px 0 16px; }
+.station-diagram [role="button"] { cursor: pointer; }
+.station-diagram [role="button"]:focus-visible circle { stroke: #42389a; stroke-width: 4px; }
+.map-floor-label { font-size: 16px; font-weight: 700; fill: #173251; }
+.map-marker-text { font-size: 12px; font-weight: 700; pointer-events: none; }
+.station-facility-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 6px; }
+.station-facility-keys button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 6px; text-align: left; border-radius: 6px; }
+.station-facility-keys button[aria-pressed="true"] { background: #d9eee7; color: #0b574b; }
+.station-facility-keys span { font-weight: 700; color: #214e90; min-width: 18px; }
+.station-accessible input { width: 18px; height: 18px; accent-color: #197058; }
+.station-steps { list-style: decimal; padding-left: 22px; margin: 10px 0; }
+.station-steps li { margin-bottom: 8px; }
+@media (max-width: 760px) { .station-navigation { grid-template-columns: minmax(0, 1fr); } }

@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 6 adds QR tickets, verification, a booking-backed dashboard, and a schematic corridor map to the PostgreSQL journey planner. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 7 adds interactive simulated station maps, step-free walking routes and booking-linked boarding assistance. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
 
 | Topic | Documents |
 | --- | --- |
@@ -61,3 +61,11 @@ Complete checkout, then choose **View digital ticket**. Select a passenger ticke
 In **My journey**, view upcoming or recent bookings, departure and arrival times, platform details and links to tickets. The **Corridor map** shows the twelve stations as a schematic. The shared **Back** button follows the app history or falls back to a relevant page on direct visits.
 
 To verify against the database, apply the Phase 6 migration and run `npm run test:e2e -- tests/booking.spec.ts` with the test configuration above. The default frontend suite tests booking through QR download and verification, cancellation, corridor map interaction and Back navigation.
+
+## Phase 7 station navigation and boarding
+
+Open **Station guide** and select a station, a starting point and a destination. Click map markers to change the destination or use the selectors. Enable **Step-free route** to route via the lift. The route summary shows walking directions, distance and an estimated duration.
+
+From a confirmed booking in **My journey** or **Booking history**, open **Boarding assistance** to see the assigned platform, gate, coach position, seat, scheduled countdown and ticket shortcut. The demonstration uses a boarding window that opens 20 minutes before scheduled departure. Manual demo boarding records the confirmation independently of this countdown. Live operations and alerts are scheduled for Phase 8.
+
+Apply the Phase 7 migration for authenticated demo boarding. Verify route calculations and the sample workflow with `npm run test:e2e -- tests/station.spec.ts`. For database authorization and idempotency checks, run `supabase/tests/phase7.sql` against a seeded local test database with `psql -v ON_ERROR_STOP=1`.

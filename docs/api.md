@@ -55,3 +55,11 @@ The booking RPC computes the fare and the seat legs on the server. An identical 
 - `booking_tickets(requested_booking)` returns one ticket per passenger for an owned booking. When the booking ID is omitted, it returns the caller's latest booking. The response includes the passenger name, route, date, times, platform, coach, seat, booking status and opaque verification token.
 - `verify_ticket(token)` is a public POST RPC. It returns only a boolean. A malformed or unknown token, a cancelled booking or a past journey returns false. The token is carried in the QR link's browser fragment and submitted in the verification request body.
 - `booking_history()` also returns the train number, endpoint times and platform for the dashboard. A missing platform is shown as unassigned.
+
+## Phase 7 boarding assistance
+
+- `booking_history()` adds the origin station code, boarding gate and `boarded_at` timestamp for the caller’s bookings.
+- `confirm_boarding(booking_id)` records manual demo boarding for the authenticated owner of a confirmed, current or future simulated booking. An identical retry returns the original timestamp. The server rejects attempts against another passenger’s booking, a cancelled booking or a past journey.
+- `cancel_booking(booking_id)` rejects a booking after boarding confirmation. Boarding and cancellation serialize on the booking row.
+
+The station-routing graph is public IndexedDB content. It includes no bookings or passenger information. Guide links use public station and platform identifiers and a coach code to select a position on the schematic.

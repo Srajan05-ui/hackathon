@@ -37,7 +37,6 @@ async function readDocument<T extends { version: number }>(key: string, bundled:
 }
 
 export const stationGuide = readDocument('station-guides', stationGuides)
-  .then(document => document.guides.BKC)
 
 export const sampleAnswers = readDocument('faq:en', faq)
   .then(document => document.entries.map(entry => ({

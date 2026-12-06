@@ -32,11 +32,12 @@ with schedule as (
   cross join public.stations station
   where station.code in ('BKC','THN','VR','BOR','VAPI','BIL','SUR','BH','BRC','AN','ADI','SBI')
 )
-insert into public.run_stops (run_id, stop_sequence, station_id, arrival_at, departure_at, platform)
+insert into public.run_stops (run_id, stop_sequence, station_id, arrival_at, departure_at, platform, gate)
 select id, sequence, station_id,
   case when sequence > 1 then start_at + ((sequence - 1) * stop_minutes - 2) * interval '1 minute' end,
   case when sequence < 12 then start_at + ((sequence - 1) * stop_minutes) * interval '1 minute' end,
-  case when sequence < 12 then case when direction = 1 then '1' else '2' end end
+  case when sequence < 12 then case when direction = 1 then '1' else '2' end end,
+  case when sequence < 12 then case when direction = 1 then 'A' else 'B' end end
 from schedule
 on conflict (run_id, stop_sequence) do nothing;
 

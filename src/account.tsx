@@ -23,7 +23,7 @@ export function Account({ mode }: { mode: 'login' | 'register' | 'recover' | 're
   const canUsePhone = !isPreview && phoneAuthEnabled && (mode === 'login' || register)
   const title = { login: 'Sign in', register: 'Create an account', recover: 'Recover password', reset: 'Set a new password' }[mode]
   const requested = params.get('next') ?? ''
-  const destination = /^\/(dashboard|profile|booking|bookings|ticket)(\?[^\\]*)?$/.test(requested) ? requested : '/dashboard'
+  const destination = /^\/(dashboard|profile|booking|bookings|ticket|boarding)(\?[^\\]*)?$/.test(requested) ? requested : '/dashboard'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -77,7 +77,7 @@ test('mobile navigation connects dashboard and station facilities', async ({ pag
   await page.getByRole('link', { name: 'My journey' }).click()
   await expect(page.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false')
   await page.getByRole('link', { name: 'Explore station' }).click()
-  await page.getByRole('button', { name: 'Accessible lift' }).click()
+  await page.getByRole('button', { name: 'Accessible lift', exact: true }).click()
   await expect(page.getByText('Near security')).toBeVisible()
 })
 
@@ -96,7 +96,7 @@ test('mock account and assistant interactions stay usable', async ({ page }) => 
 
 test('public station and FAQ documents persist locally without passenger records', async ({ page }) => {
   await page.goto('/station')
-  await expect(page.getByRole('button', { name: 'Accessible lift' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Accessible lift', exact: true })).toBeVisible()
   const storedKeys = await page.evaluate(() => new Promise<IDBValidKey[]>((resolve, reject) => {
     const request = indexedDB.open('mahsr-public-documents')
     request.onerror = () => reject(request.error)

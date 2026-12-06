@@ -19,3 +19,5 @@ PostgreSQL supplies the authoritative station and train IDs when Phase 4 connect
 See [database design](database.md) and [auth setup](auth.md).
 
 Phase 4 expands the corridor seed to all 12 planned stations. Station codes are application identifiers. The separate `supabase/seeds/search_timetable.sql` fixture creates a 90-day demonstration timetable in both directions. Service numbers, times, seat counts and fare calculations are simulated. [NHSRCL corridor FAQ](https://nhsrcl.in/en/faqs)
+
+Phase 7 ships a reusable, simulated two-level station layout through the public document store. Its route graph lists facility positions, walking distances, stairs, escalators and lifts. Dijkstra’s algorithm picks the shortest path with the chosen filters. Step-free routes exclude stairs and escalators. Walking time uses demonstration pace assumptions of 80 m/min for the default setting and 55 m/min for step-free routes. The layout is illustrative and does not represent the actual interiors of corridor stations.

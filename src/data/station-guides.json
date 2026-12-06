@@ -1,46 +1,318 @@
 {
-  "version": 1,
-  "guides": {
-    "BKC": {
-      "name": "Mumbai BKC",
-      "simulated": true,
-      "facilities": [
-        {
-          "id": "entrance",
-          "name": "Main entrance",
-          "location": "Ground floor"
-        },
-        {
-          "id": "security",
-          "name": "Security checkpoint",
-          "location": "Ground floor"
-        },
-        {
-          "id": "lounge",
-          "name": "Waiting lounge",
-          "location": "Concourse"
-        },
-        {
-          "id": "gate-b",
-          "name": "Boarding gate B",
-          "location": "Platform 2"
-        },
-        {
-          "id": "lift",
-          "name": "Accessible lift",
-          "location": "Near security"
-        },
-        {
-          "id": "toilets",
-          "name": "Toilets and drinking water",
-          "location": "Concourse"
-        },
-        {
-          "id": "help",
-          "name": "Help desk",
-          "location": "Main entrance"
-        }
-      ]
+  "version": 2,
+  "facilities": [
+    {
+      "id": "entrance",
+      "name": "Main entrance",
+      "location": "Ground level entrance",
+      "x": 52,
+      "y": 105
+    },
+    {
+      "id": "help",
+      "name": "Help desk",
+      "location": "Ground level, beside the entrance",
+      "x": 58,
+      "y": 190
+    },
+    {
+      "id": "security",
+      "name": "Security checkpoint",
+      "location": "Ground level",
+      "x": 144,
+      "y": 105
+    },
+    {
+      "id": "stairs",
+      "name": "Stairs",
+      "location": "Ground level",
+      "x": 251,
+      "y": 72
+    },
+    {
+      "id": "escalator",
+      "name": "Escalator",
+      "location": "Ground level",
+      "x": 253,
+      "y": 120
+    },
+    {
+      "id": "lift",
+      "name": "Accessible lift",
+      "location": "Near security",
+      "x": 244,
+      "y": 173
+    },
+    {
+      "id": "exit",
+      "name": "Emergency exit",
+      "location": "Ground level",
+      "x": 284,
+      "y": 222
+    },
+    {
+      "id": "stairs-up",
+      "name": "Stairs landing",
+      "location": "Platform level",
+      "x": 385,
+      "y": 71
+    },
+    {
+      "id": "escalator-up",
+      "name": "Escalator landing",
+      "location": "Platform level",
+      "x": 385,
+      "y": 119
+    },
+    {
+      "id": "lift-up",
+      "name": "Accessible lift landing",
+      "location": "Platform level",
+      "x": 385,
+      "y": 172
+    },
+    {
+      "id": "lounge",
+      "name": "Waiting lounge",
+      "location": "Platform level concourse",
+      "x": 467,
+      "y": 122
+    },
+    {
+      "id": "toilets",
+      "name": "Toilets and drinking water",
+      "location": "Platform level concourse",
+      "x": 465,
+      "y": 206
+    },
+    {
+      "id": "exit-up",
+      "name": "Emergency exit · platform level",
+      "location": "Platform level",
+      "x": 526,
+      "y": 220
+    },
+    {
+      "id": "gate-a",
+      "name": "Boarding gate A",
+      "location": "Platform 1",
+      "x": 534,
+      "y": 81
+    },
+    {
+      "id": "gate-b",
+      "name": "Boarding gate B",
+      "location": "Platform 2",
+      "x": 533,
+      "y": 162
+    },
+    {
+      "id": "platform-1",
+      "name": "Platform 1",
+      "location": "Platform level",
+      "x": 588,
+      "y": 81
+    },
+    {
+      "id": "platform-2",
+      "name": "Platform 2",
+      "location": "Platform level",
+      "x": 588,
+      "y": 163
+    },
+    {
+      "id": "p1-front",
+      "name": "Platform 1 · front coaches",
+      "location": "Platform 1",
+      "x": 662,
+      "y": 47
+    },
+    {
+      "id": "p1-center",
+      "name": "Platform 1 · middle coaches",
+      "location": "Platform 1",
+      "x": 665,
+      "y": 79
+    },
+    {
+      "id": "p1-rear",
+      "name": "Platform 1 · rear coaches",
+      "location": "Platform 1",
+      "x": 667,
+      "y": 112
+    },
+    {
+      "id": "p2-front",
+      "name": "Platform 2 · front coaches",
+      "location": "Platform 2",
+      "x": 664,
+      "y": 145
+    },
+    {
+      "id": "p2-center",
+      "name": "Platform 2 · middle coaches",
+      "location": "Platform 2",
+      "x": 665,
+      "y": 176
+    },
+    {
+      "id": "p2-rear",
+      "name": "Platform 2 · rear coaches",
+      "location": "Platform 2",
+      "x": 665,
+      "y": 209
     }
-  }
+  ],
+  "paths": [
+    {
+      "start": "entrance",
+      "end": "help",
+      "metres": 24,
+      "kind": "walk"
+    },
+    {
+      "start": "entrance",
+      "end": "security",
+      "metres": 38,
+      "kind": "walk"
+    },
+    {
+      "start": "help",
+      "end": "security",
+      "metres": 40,
+      "kind": "walk"
+    },
+    {
+      "start": "security",
+      "end": "stairs",
+      "metres": 38,
+      "kind": "walk"
+    },
+    {
+      "start": "security",
+      "end": "escalator",
+      "metres": 45,
+      "kind": "walk"
+    },
+    {
+      "start": "security",
+      "end": "lift",
+      "metres": 62,
+      "kind": "walk"
+    },
+    {
+      "start": "lift",
+      "end": "exit",
+      "metres": 25,
+      "kind": "walk"
+    },
+    {
+      "start": "stairs",
+      "end": "stairs-up",
+      "metres": 21,
+      "kind": "stairs"
+    },
+    {
+      "start": "escalator",
+      "end": "escalator-up",
+      "metres": 20,
+      "kind": "escalator"
+    },
+    {
+      "start": "lift",
+      "end": "lift-up",
+      "metres": 28,
+      "kind": "lift"
+    },
+    {
+      "start": "stairs-up",
+      "end": "lounge",
+      "metres": 32,
+      "kind": "walk"
+    },
+    {
+      "start": "escalator-up",
+      "end": "lounge",
+      "metres": 35,
+      "kind": "walk"
+    },
+    {
+      "start": "lift-up",
+      "end": "lounge",
+      "metres": 46,
+      "kind": "walk"
+    },
+    {
+      "start": "lounge",
+      "end": "toilets",
+      "metres": 28,
+      "kind": "walk"
+    },
+    {
+      "start": "toilets",
+      "end": "exit-up",
+      "metres": 24,
+      "kind": "walk"
+    },
+    {
+      "start": "lounge",
+      "end": "gate-a",
+      "metres": 36,
+      "kind": "walk"
+    },
+    {
+      "start": "lounge",
+      "end": "gate-b",
+      "metres": 38,
+      "kind": "walk"
+    },
+    {
+      "start": "gate-a",
+      "end": "platform-1",
+      "metres": 23,
+      "kind": "walk"
+    },
+    {
+      "start": "gate-b",
+      "end": "platform-2",
+      "metres": 24,
+      "kind": "walk"
+    },
+    {
+      "start": "platform-1",
+      "end": "p1-front",
+      "metres": 34,
+      "kind": "walk"
+    },
+    {
+      "start": "platform-1",
+      "end": "p1-center",
+      "metres": 28,
+      "kind": "walk"
+    },
+    {
+      "start": "platform-1",
+      "end": "p1-rear",
+      "metres": 37,
+      "kind": "walk"
+    },
+    {
+      "start": "platform-2",
+      "end": "p2-front",
+      "metres": 34,
+      "kind": "walk"
+    },
+    {
+      "start": "platform-2",
+      "end": "p2-center",
+      "metres": 28,
+      "kind": "walk"
+    },
+    {
+      "start": "platform-2",
+      "end": "p2-rear",
+      "metres": 37,
+      "kind": "walk"
+    }
+  ]
 }

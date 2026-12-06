@@ -4,6 +4,7 @@ Supabase Auth issues the passenger tokens. The API forwards the original token
 to PostgreSQL's Data API, where existing row policies and transactions apply.
 """
 
+import asyncio
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -14,12 +15,11 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request
-
-from .transport import open_request as urlopen
 from uuid import UUID
 
 from .assistant import LANGUAGES, optional_answer
 from .simulation import CORRIDOR, Run, due_events, sample_run, snapshot
+from .transport import open_request as urlopen
 
 PUBLIC_RPC = {"search_runs", "get_seat_map", "verify_ticket"}
 PASSENGER_RPC = {"create_booking", "cancel_booking", "booking_history", "booking_tickets", "confirm_boarding"}
@@ -46,10 +46,13 @@ def uuid(value):
 
 
 class Database:
-    def __init__(self):
-        self.origin = os.getenv("SUPABASE_URL", "").rstrip("/")
-        self.public_key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
-        self.worker_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    def __init__(self, settings=None, transport=None):
+        if settings is None:
+            settings = os.environ
+        self.origin = settings.get("SUPABASE_URL", "").rstrip("/")
+        self.public_key = settings.get("SUPABASE_PUBLISHABLE_KEY", "")
+        self.worker_key = settings.get("SUPABASE_SERVICE_ROLE_KEY", "")
+        self.transport = transport or self.request
         if self.origin:
             origin = urlsplit(self.origin)
             if (origin.scheme != "https" and not
@@ -58,7 +61,16 @@ class Database:
             if not origin.hostname or origin.username or origin.password or origin.path or origin.query or origin.fragment:
                 raise ValueError("SUPABASE_URL must be an origin")
 
-    def call(self, method, path, body=None, token=None, worker=False):
+    @staticmethod
+    async def request(request, timeout):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                return response.status, response.read()
+        except HTTPError as error:
+            with error:
+                return error.code, error.read()
+
+    async def call(self, method, path, body=None, token=None, worker=False):
         key = self.worker_key if worker else self.public_key
         if not self.origin or not key:
             raise ApiError(503, "Supabase is not configured for this Python service")
@@ -71,29 +83,33 @@ class Database:
         data = json.dumps(body).encode() if body is not None else None
         request = Request(self.origin + "/rest/v1/" + path, data=data, headers=headers, method=method)
         try:
-            with urlopen(request, timeout=8) as response:
-                raw = response.read()
+            status, raw = await self.transport(request, timeout=8)
+            if 200 <= status < 300:
                 return json.loads(raw) if raw else None
-        except HTTPError as error:
-            try:
-                details = json.load(error)
-            except (ValueError, OSError):
-                details = {}
-            code = details.get("code")
-            message = CLIENT_ERRORS.get(code, "Data request failed")
-            if code == "22023" and details.get("message") == "Booking request already used":
-                message = "Booking request already used"
-            status = error.code if error.code in {400, 401, 403, 404, 409, 429} else 502
-            raise ApiError(status, message, code) from None
-        except (URLError, TimeoutError, ValueError):
+        except (URLError, TimeoutError, OSError, ValueError):
             raise ApiError(502, "The database did not respond") from None
 
-    def rpc(self, name, data, token=None, worker=False):
-        return self.call("POST", "rpc/" + name, data, token, worker)
+        try:
+            details = json.loads(raw)
+        except ValueError:
+            details = {}
+        if not isinstance(details, dict):
+            details = {}
+        code = details.get("code")
+        if not isinstance(code, str):
+            code = None
+        message = CLIENT_ERRORS.get(code, "Data request failed")
+        if code == "22023" and details.get("message") == "Booking request already used":
+            message = "Booking request already used"
+        status = status if status in {400, 401, 403, 404, 409, 429} else 502
+        raise ApiError(status, message, code)
+
+    async def rpc(self, name, data, token=None, worker=False):
+        return await self.call("POST", "rpc/" + name, data, token, worker)
 
 
-def load_run(db, identifier, worker=False):
-    schedule = db.rpc("tracking_schedule", {"run_id": identifier}, worker=worker)
+async def load_run(db, identifier, worker=False):
+    schedule = await db.rpc("tracking_schedule", {"run_id": identifier}, worker=worker)
     if not schedule:
         raise ApiError(404, "Simulated train run not found")
     run = Run.from_schedule(schedule)
@@ -104,13 +120,13 @@ def load_run(db, identifier, worker=False):
     return run
 
 
-def publish_once(db):
-    run_ids = db.rpc("simulation_targets", {}, worker=True) or []
+async def publish_once(db):
+    run_ids = await db.rpc("simulation_targets", {}, worker=True) or []
     for identifier in run_ids:
         try:
-            events = due_events(load_run(db, identifier, worker=True), datetime.now(timezone.utc))
+            events = due_events(await load_run(db, identifier, worker=True), datetime.now(timezone.utc))
             if events:
-                db.rpc("publish_simulation_events", {"run_id": identifier, "events": events}, worker=True)
+                await db.rpc("publish_simulation_events", {"run_id": identifier, "events": events}, worker=True)
         except ApiError as error:
             logger.warning("Unable to publish one run: HTTP %s", error.status)
 
@@ -118,7 +134,7 @@ def publish_once(db):
 def notification_worker(db):
     while True:
         try:
-            publish_once(db)
+            asyncio.run(publish_once(db))
         except ApiError as error:
             logger.warning("Unable to load simulation targets: HTTP %s", error.status)
         time.sleep(30)
@@ -161,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(401, "Sign in to continue")
         return token or None
 
-    def route(self):
+    async def route(self):
         url = urlsplit(self.path)
         query = parse_qs(url.query)
         if self.command == "GET" and url.path == "/api/health":
@@ -181,9 +197,9 @@ class Handler(BaseHTTPRequestHandler):
                     or event["kind"] in {"approaching", "arrival"} and event["sequence"] == last_sequence
                 ][-12:]
                 return data
-            return snapshot(load_run(self.db, uuid(identifier)), now, now)
+            return snapshot(await load_run(self.db, uuid(identifier)), now, now)
         if self.command == "GET" and url.path == "/api/stations":
-            return self.db.call("GET", "stations?select=code,name,region&order=corridor_order")
+            return await self.db.call("GET", "stations?select=code,name,region&order=corridor_order")
         if url.path == "/api/profile" and self.command in {"GET", "PATCH"}:
             token = self.token(required=True)
             body = None
@@ -194,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
                         or locale not in ("en", "hi", "mr", "gu")):
                     raise ApiError(400, "Enter a valid display name and language")
                 body = {"display_name": name.strip(), "locale": locale}
-            rows = self.db.call(self.command, "profiles?select=display_name,locale", body, token)
+            rows = await self.db.call(self.command, "profiles?select=display_name,locale", body, token)
             if len(rows) != 1:
                 raise ApiError(404, "Passenger profile unavailable")
             return rows[0]
@@ -202,10 +218,10 @@ class Handler(BaseHTTPRequestHandler):
             params = {"select": "id,booking_id,message,created_at,read_at", "order": "created_at.desc", "limit": "50"}
             if "booking" in query:
                 params["booking_id"] = "eq." + uuid(query["booking"][0])
-            return self.db.call("GET", "notifications?" + urlencode(params), token=self.token(required=True))
+            return await self.db.call("GET", "notifications?" + urlencode(params), token=self.token(required=True))
         if self.command == "PATCH" and url.path.startswith("/api/notifications/"):
             identifier = uuid(url.path.rsplit("/", 1)[1])
-            rows = self.db.call("PATCH", "notifications?id=eq." + identifier, {
+            rows = await self.db.call("PATCH", "notifications?id=eq." + identifier, {
                 "read_at": datetime.now(timezone.utc).isoformat(),
             }, self.token(required=True))
             if not rows:
@@ -217,22 +233,24 @@ class Handler(BaseHTTPRequestHandler):
             question, language = body.get("question"), body.get("language")
             if not isinstance(question, str) or not 1 <= len(question.strip()) <= 240 or not isinstance(language, str) or language not in LANGUAGES:
                 raise ApiError(400, "Enter a valid railway question")
-            profile = self.db.call("GET", "profiles?select=id&limit=1", token=token)
+            profile = await self.db.call("GET", "profiles?select=id&limit=1", token=token)
             if not profile:
                 raise ApiError(403, "Passenger profile unavailable")
-            return {"answer": optional_answer(question.strip(), language)}
+            return {"answer": self.answer(question.strip(), language)}
         if self.command == "POST" and url.path.startswith("/api/rpc/"):
             name = url.path.removeprefix("/api/rpc/")
             if name in PUBLIC_RPC:
-                return self.db.rpc(name, self.body())
+                return await self.db.rpc(name, self.body())
             if name in PASSENGER_RPC:
                 token = self.token(required=True)
-                return self.db.rpc(name, self.body(), token=token)
+                return await self.db.rpc(name, self.body(), token=token)
         raise ApiError(404, "Unknown endpoint")
+
+    answer = staticmethod(optional_answer)
 
     def dispatch(self):
         try:
-            self.respond(200, self.route())
+            self.respond(200, asyncio.run(self.route()))
         except ApiError as error:
             self.respond(error.status, error.body)
         except (BrokenPipeError, ConnectionResetError):

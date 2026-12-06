@@ -38,3 +38,30 @@ test('Pages rejects an unconfigured, insecure or oversized origin request', asyn
   const oversized = new globalThis.Request('https://frontend.example.org/api/assistant', { method: 'POST', body: 'a'.repeat(33_000) })
   assert.equal((await onRequest({ request: oversized, env })).status, 413)
 })
+
+test('Pages uses the private Worker binding and forwards only API headers', async () => {
+  const request = new globalThis.Request('https://frontend.example.org/api/rpc/booking_history?test=1', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer test-passenger', Cookie: 'private=1', 'X-MAHSR-Origin-Token': 'untrusted' },
+    body: '{}',
+  })
+  const response = await onRequest({
+    request,
+    env: {
+      MAHSR_API: {
+        async fetch(upstream) {
+          assert.equal(upstream.url, request.url)
+          assert.equal(upstream.headers.get('Authorization'), 'Bearer test-passenger')
+          assert.equal(upstream.headers.get('Cookie'), null)
+          assert.equal(upstream.headers.get('X-MAHSR-Origin-Token'), null)
+          assert.deepEqual(await upstream.json(), {})
+          return globalThis.Response.json([], { headers: { 'Set-Cookie': 'private=1' } })
+        },
+      },
+    },
+  })
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), [])
+  assert.equal(response.headers.get('Set-Cookie'), null)
+  assert.equal(response.headers.get('Cache-Control'), 'no-store')
+})

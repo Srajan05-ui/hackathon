@@ -1,5 +1,9 @@
 # Deployment on Oracle Cloud and Cloudflare
 
+For Cloudflare-only hosting, see the [Cloudflare Pages and Python Workers guide](deployment-cloudflare.md).
+
+For Render hosting, see the [Render and Cloudflare Pages deployment guide](deployment-render.md).
+
 Cloudflare Pages hosts the Vite frontend and PWA. An Oracle Cloud Infrastructure Compute instance runs the Python API under Gunicorn and runs the notification publisher as a separate systemd service. Cloudflare Tunnel exposes the API hostname without opening the VM's Python port to the public internet. A Pages Function forwards same-origin `/api/*` requests to that protected hostname. Supabase Auth and PostgreSQL provide account and application data.
 
 ## Oracle Compute

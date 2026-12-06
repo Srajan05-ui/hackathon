@@ -10,3 +10,9 @@ supabase/.temp/
 __pycache__/
 
 *.env
+
+.venv/
+.wrangler/
+.dev.vars*
+.venv-workers/
+python_modules/

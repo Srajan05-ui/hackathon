@@ -2,16 +2,12 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-import json
 from math import asin, cos, radians, sin, sqrt
-from pathlib import Path
+
+from .corridor import CORRIDOR
 
 MINUTE = timedelta(minutes=1)
 IST = timezone(timedelta(hours=5, minutes=30))
-CORRIDOR = {
-    code: (name, lat, lon)
-    for code, name, lat, lon in json.loads(Path(__file__).with_name("corridor.json").read_text())
-}
 
 
 @dataclass(frozen=True)

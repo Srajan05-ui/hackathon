@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: mahsr-connect-api
+    runtime: python
+    plan: free
+    branch: feature/solo-development
+    buildCommand: pip install -r deploy/oracle/requirements.txt
+    startCommand: gunicorn --bind "0.0.0.0:$PORT" --workers 2 --threads 4 --timeout 25 --no-control-socket backend.wsgi:application
+    healthCheckPath: /api/health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: MAHSR_ORIGIN_TOKEN
+        generateValue: true

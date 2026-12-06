@@ -1,0 +1,8 @@
+name = "mahsr-connect-api"
+main = "src/cloudflare_api.py"
+base_dir = "src"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["python_workers"]
+workers_dev = false
+preview_urls = false
+keep_vars = true

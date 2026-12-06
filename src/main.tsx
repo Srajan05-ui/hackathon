@@ -1,0 +1,59 @@
+import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Menu, TrainFront, UserRound, X } from 'lucide-react'
+import { Landing, Planner, Results, Seats, Booking } from './journey'
+import { Action, ErrorMessage, Loading, Page } from './ui'
+import './style.css'
+
+const Services = lazy(() => import('./services'))
+
+const navigation = [
+  { to: '/plan', text: 'Plan a journey' },
+  { to: '/track', text: 'Track train' },
+  { to: '/station', text: 'Station guide' },
+  { to: '/dashboard', text: 'My journey' },
+]
+
+function Brand() {
+  return <Link to="/" className="brand"><span className="brand-mark"><TrainFront size={21} /></span><span>MAHSR<span className="brand-accent"> Connect</span></span></Link>
+}
+
+function Header() {
+  const [open, setOpen] = useState(false)
+  return <header className="site-header"><div className="wrap header-inner">
+    <Brand />
+    <button className="icon-button menu-toggle" aria-expanded={open} aria-controls="primary-nav" aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+    <nav id="primary-nav" aria-label="Main navigation" className={open ? 'open' : ''}>
+      {navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.text}</NavLink>)}
+      <NavLink className="sign-in" to="/login" onClick={() => setOpen(false)}><UserRound size={16} /> Sign in</NavLink>
+    </nav>
+  </div></header>
+}
+
+function App() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return <>
+    <a className="skip" href="#main">Skip to main content</a>
+    <Header key={pathname} />
+    <main id="main">
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/plan" element={<Planner />} />
+          <Route path="/trains" element={<Results />} />
+          <Route path="/seats/:id" element={<Seats />} />
+          <Route path="/booking" element={<Booking />} />
+          {['login', 'register', 'dashboard', 'ticket', 'track', 'station', 'assistant', 'profile'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
+          <Route path="*" element={<Page title="Page unavailable" description="This address does not match a MAHSR Connect page."><ErrorMessage>Check the address or return home.</ErrorMessage><Action to="/">Return home</Action></Page>} />
+        </Routes>
+      </Suspense>
+    </main>
+    <footer className="footer"><div className="wrap footer-inner"><Brand /><span>NavUtkarsh × Leo Hackathon 2026 · Simulated passenger services</span><Link to="/assistant">Travel assistant</Link></div></footer>
+  </>
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)

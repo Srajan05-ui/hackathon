@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-Phase 1 documents the planned system. The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Application setup begins when Phase 2 is approved.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. The Phase 2 frontend runs with simulated data.
 
 | Topic | Documents |
 | --- | --- |
@@ -13,3 +13,25 @@ Phase 1 documents the planned system. The [repository audit and roadmap](docs/ph
 | Identity and privacy | [Authentication](docs/auth.md), [security](docs/security.md) |
 | Persistence and interfaces | [Database](docs/database.md), [API](docs/api.md) |
 | Version control and CI | [GitHub workflow](docs/githubactions.md) |
+
+## Frontend preview
+
+Phase 2 provides 13 responsive screens backed by shared sample data. Journey planning, result filters, coach selection and confirmation demonstrate navigation and UI states. Authentication, booking, ticket issuance and live updates are scheduled for later phases.
+
+Use Node.js 24 and npm to run the frontend.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite on your development machine. In Codex Cloud, use the private HTTP preview for port 3000.
+
+```sh
+npm run lint
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+With system Chromium, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Playwright starts Vite or reuses the running frontend. The demo uses an illustrative generated train image.

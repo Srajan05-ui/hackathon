@@ -1,0 +1,36 @@
+# API contracts
+
+These are planned contracts. Reads use Supabase queries or RPC. Transactional operations use PostgreSQL RPC. HTTP-only server features use Supabase Edge Functions. The frontend calls these through shared service modules, which can use fixture adapters in Phase 2.
+
+| Operation | Access | Request and success result |
+| --- | --- | --- |
+| Auth sign-up, sign-in, recovery, sign-out | Supabase Auth | Use the Supabase SDK. Registration uses email, password and display name. Session state follows SDK auth events. |
+| Stations and schedules | Public reference data | Approved projections supply station IDs, names and coordinates. |
+| `search_runs` RPC | Public | Source and destination station IDs, Asia/Kolkata travel date, class, party size, sort and filters. Return run ID, stop sequences, train name and number, stops, times, duration, available seats and estimated fare in paise. |
+| `get_seat_map` RPC | Passenger | Run and stop sequences plus class. Return coach and seat IDs, coordinates, types and availability by journey segment. |
+| `create_booking` RPC | Passenger | Run ID, stop sequences, class, seat IDs paired with passenger names, and idempotency key. Return booking ID, reference, status, total paise and ticket summaries when ticketing is enabled. |
+| `cancel_booking` RPC | Owner | Booking ID. Return current status and release reserved legs when cancellation is eligible. |
+| Booking, profile, ticket and notification queries | Owner | Read approved fields via RLS. Filter bookings by status and date. Use a scoped update to mark a notification read. |
+| `POST /functions/v1/verify-ticket` | Public, rate-limited | JSON body with opaque token. Return validity and safe journey fields for valid tickets. Set no-store cache headers. |
+| `get_run_status` RPC and Realtime | Approved run data | Run ID returns timestamped position, speed, stop sequence, ETA, delay and status. Passenger-specific events arrive under recipient access rules. |
+| `GET /station-maps/{stationId}.json` | Public static asset | Versioned SVG metadata and graph with node labels, weighted edges and accessibility flags. |
+| `POST /functions/v1/travel-assistant` | Passenger when enhanced | Question, locale and optional owned booking ID. Return answer and source. The local FAQ adapter handles supported questions without this endpoint. |
+
+Example booking request shape:
+
+```json
+{
+  "runId": "5332c591-0840-4110-82ec-3554091abc87",
+  "fromSequence": 1,
+  "toSequence": 4,
+  "travelClass": "standard",
+  "passengers": [{"seatId": "157aff69-023b-4645-9bc7-01271ce1add5", "name": "Demo Rider"}],
+  "idempotencyKey": "4cbe234a-18f3-4952-906e-d2072d6db73f"
+}
+```
+
+Use camelCase in frontend service results and map database naming in adapters. Normalize SDK errors to stable codes, such as `INVALID_INPUT`, `UNAUTHENTICATED`, `NOT_FOUND`, `SEAT_UNAVAILABLE`, `RATE_LIMITED` and `SERVICE_UNAVAILABLE`. Edge HTTP responses use 400, 401, 404, 409, 429 or 503 as applicable and an error object with code and message. Keep database internals out of user-facing messages. Refresh availability on seat conflicts and reuse the idempotency key when retrying a booking after a network interruption.
+
+Mock adapters return the same service result shapes. The simulator supplies schedules, fares, payments and railway events. External integrations are Supabase, OpenStreetMap tiles and optional Gemini.
+
+See [database](database.md) and [architecture](architecture.md).

@@ -16,11 +16,6 @@ from public.bookings booking cross join public.seats seat
 where booking.reference = 'PHASE3-SQL-TEST'
 order by seat.id limit 1;
 
-insert into public.tickets (booking_passenger_id)
-select passenger.id from public.booking_passengers passenger
-join public.bookings booking on booking.id = passenger.booking_id
-where booking.reference = 'PHASE3-SQL-TEST';
-
 insert into public.notifications (recipient_id, event_key, message)
 values ('0f000000-0000-4000-8000-000000000001', 'phase3-test', 'Synthetic event');
 

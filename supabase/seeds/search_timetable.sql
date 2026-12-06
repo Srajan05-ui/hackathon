@@ -25,17 +25,18 @@ with schedule as (
   select run.id, station.id as station_id,
     case when service.direction = 1 then station.corridor_order else 13 - station.corridor_order end as sequence,
     (run.service_date + service.start_time) at time zone 'Asia/Kolkata' as start_at,
-    service.stop_minutes
+    service.stop_minutes, service.direction
   from public.train_runs run
   join public.trains train on train.id = run.train_id
   join sample_services service on service.number = train.train_number
   cross join public.stations station
   where station.code in ('BKC','THN','VR','BOR','VAPI','BIL','SUR','BH','BRC','AN','ADI','SBI')
 )
-insert into public.run_stops (run_id, stop_sequence, station_id, arrival_at, departure_at)
+insert into public.run_stops (run_id, stop_sequence, station_id, arrival_at, departure_at, platform)
 select id, sequence, station_id,
   case when sequence > 1 then start_at + ((sequence - 1) * stop_minutes - 2) * interval '1 minute' end,
-  case when sequence < 12 then start_at + ((sequence - 1) * stop_minutes) * interval '1 minute' end
+  case when sequence < 12 then start_at + ((sequence - 1) * stop_minutes) * interval '1 minute' end,
+  case when sequence < 12 then case when direction = 1 then '1' else '2' end end
 from schedule
 on conflict (run_id, stop_sequence) do nothing;
 

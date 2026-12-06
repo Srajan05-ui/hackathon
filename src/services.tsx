@@ -1,45 +1,58 @@
-import { use, useState } from 'react'
-import { ArrowRight, MapPin, MessageCircle, Printer, QrCode, Ticket, TrainFront } from 'lucide-react'
-import { demoDate, passenger, stations, ticket, trains } from './mock'
+import { use, useEffect, useState } from 'react'
+import { MapPin, MessageCircle, TrainFront } from 'lucide-react'
+import { demoDate, stations, ticket, trains } from './mock'
+import { loadBookings, type BookingSummary } from './data/booking'
 import { isPreview } from './data/supabase'
 import { stationGuide, sampleAnswers } from './data/documents'
-import { Action, Button, Card, ErrorMessage, Field, Page } from './ui'
+import { Action, Button, Card, ErrorMessage, Field, Loading, Page } from './ui'
+
+const dashboardTime = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 function Dashboard() {
-  if (!isPreview) return <Page title="My journey" description="Your passenger account is active.">
-    <Card><h2>Passenger services</h2><p>Manage your profile or explore sample train schedules.</p><div className="row wrap-row"><Action to="/profile">Passenger profile</Action><Action to="/bookings" tone="secondary">Booking history</Action><Action to="/plan" tone="secondary">Plan a journey</Action></div></Card>
-  </Page>
-  return <Page title="My journey" description={`Welcome, ${passenger.name}. This dashboard uses a sample itinerary.`}>
-    <Card className="journey-banner">
-      <span className="tag">Upcoming journey</span><h2>Mumbai BKC <ArrowRight size={20} /> Ahmedabad</h2>
-      <p>HSR {trains[0].id} · {trains[0].depart} departure · {demoDate()}</p>
-      <div className="row wrap-row"><span>Platform {ticket.platform}</span><span>Gate {ticket.gate}</span><span>Coach {ticket.coach}</span><span>Seat {ticket.seat}</span></div>
-      <Action to="/ticket" tone="secondary"><Ticket size={18} /> Open sample ticket</Action>
-    </Card>
+  const [bookings, setBookings] = useState<BookingSummary[] | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const request = new AbortController()
+    void loadBookings(request.signal).then(rows => {
+      if (!request.signal.aborted) setBookings(rows)
+    }).catch((reason: Error) => {
+      if (!request.signal.aborted) setError(reason.message)
+    })
+    return () => request.abort()
+  }, [])
+
+  const upcoming = bookings?.filter(booking => booking.status === 'confirmed' &&
+    (booking.departure_at ? Date.parse(booking.departure_at) >= Date.now() : booking.service_date >= demoDate()))
+    .sort((left, right) => (left.departure_at ?? left.service_date).localeCompare(right.departure_at ?? right.service_date)) ?? []
+  const journeys = upcoming.length ? upcoming : bookings?.slice(0, 3) ?? []
+
+  return <Page title="My journey" description={isPreview ? 'Bookings in this demo browser tab.' : 'Your passenger bookings and travel services.'}>
+    <div className="row wrap-row section-gap">
+      <Action to="/plan">Plan a journey</Action><Action to="/bookings" tone="secondary">Booking history</Action><Action to="/profile" tone="light">{isPreview ? 'Profile' : 'Passenger profile'}</Action>
+    </div>
+    <section className="section-gap">
+      <h2>{upcoming.length || !journeys.length ? 'Upcoming journeys' : 'Recent bookings'}</h2>
+      {error ? <ErrorMessage>{error}</ErrorMessage> : !bookings ? <Loading /> : journeys.length === 0 ? <p>No bookings yet.</p> :
+        <div className="stack section-gap">{journeys.map(booking => <Card key={booking.id}>
+          <div className="row between wrap-row"><h3>{booking.from_name} → {booking.to_name}</h3><span className="tag">{booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}</span></div>
+          <p>{booking.train_number} · {booking.train_name} · {booking.service_date}</p>
+          {booking.departure_at && <p>Departure {dashboardTime.format(new Date(booking.departure_at))} IST{booking.arrival_at ? ` · Arrival ${dashboardTime.format(new Date(booking.arrival_at))} IST` : ''}</p>}
+          <p>Platform {booking.platform ?? 'not assigned'} · {booking.seats.join(', ')}</p>
+          <p>{booking.reference}</p>
+          <Action to={`/ticket?booking=${booking.id}`} tone="secondary">View digital ticket</Action>
+        </Card>)}</div>}
+    </section>
     <div className="three-grid section-gap">
       <Card><TrainFront /><h3>Train status</h3><p>See arrival estimates and station progress.</p><Action to="/track" tone="light">Track train</Action></Card>
-      <Card><MapPin /><h3>Station guide</h3><p>Find the boarding gate and station facilities.</p><Action to="/station" tone="light">Explore station</Action></Card>
-      <Card><MessageCircle /><h3>Passenger services</h3><p>View your sample profile or ask a travel question.</p><div className="row wrap-row"><Action to="/profile" tone="light">Profile</Action><Action to="/bookings" tone="light">Booking history</Action><Action to="/assistant" tone="light">Assistant</Action></div></Card>
+      <Card><MapPin /><h3>Station guide</h3><p>Find the boarding gate and station facilities.</p><Action to="/station" tone="light">Explore station</Action><Action to="/map" tone="light">Corridor map</Action></Card>
+      <Card><MessageCircle /><h3>Passenger services</h3><p>Ask a travel question.</p><Action to="/assistant" tone="light">Assistant</Action></Card>
     </div>
-  </Page>
-}
-
-function DigitalTicket() {
-  return <Page title="Digital ticket" description="Sample ticket for the frontend preview. It cannot be used for boarding.">
-    <Card className="ticket-card">
-      <div className="row between"><h2>Mumbai BKC → Ahmedabad</h2><span className="tag">Sample</span></div>
-      <p>{trains[0].name} · HSR {trains[0].id} · {demoDate()}</p>
-      <div className="ticket-info">
-        <dl><dt>Reference</dt><dd>{ticket.reference}</dd><dt>Passenger</dt><dd>{passenger.name}</dd><dt>Boarding</dt><dd>Platform {ticket.platform}, Gate {ticket.gate}</dd><dt>Coach and seat</dt><dd>{ticket.coach} · {ticket.seat}</dd></dl>
-        <div className="qr-placeholder"><QrCode size={82} aria-hidden="true" /><span>QR preview</span></div>
-      </div>
-      <Button type="button" tone="secondary" onClick={() => window.print()}><Printer size={17} /> Print sample ticket</Button>
-    </Card>
   </Page>
 }
 
 function Tracking() {
   return <Page title="Track train" description="Simulated snapshot for HSR 101 · Corridor Express">
+    <Action to="/map" tone="light">Open corridor map</Action>
     <div className="split">
       <Card><h2>Corridor timeline</h2><ol className="timeline">{stations.slice(0, 5).map((station, index) => <li key={station.code} className={index === 2 ? 'current' : ''}><strong>{station.name}</strong><span>{index === 2 ? 'Current stop' : index < 2 ? 'Departed' : index === 3 ? 'Next stop' : 'Destination'}</span></li>)}</ol></Card>
       <Card><span className="tag">On schedule</span><h2>Arrival estimate</h2><p className="big-number">{trains[0].arrive}</p><p>Ahmedabad · 214 km/h sample speed</p><label className="field">Journey progress <progress max={100} value={56}>56%</progress></label></Card>
@@ -52,6 +65,7 @@ function Station() {
   const [selected, setSelected] = useState(facilities[0].id)
   const facility = facilities.find(item => item.id === selected)
   return <Page title="Station guide" description="Explore the sample Mumbai BKC station layout.">
+    <Action to="/map" tone="light">Open corridor map</Action>
     <div className="split">
       <Card><h2>Station facilities</h2><div className="station-grid">
         {facilities.map(item => <Button key={item.id} type="button" tone={selected === item.id ? 'primary' : 'secondary'} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}><MapPin size={15} />{item.name}</Button>)}
@@ -87,7 +101,6 @@ function Assistant() {
 export default function Services({ page }: { page: string }) {
   switch (page) {
     case 'dashboard': return <Dashboard />
-    case 'ticket': return <DigitalTicket />
     case 'track': return <Tracking />
     case 'station': return <Station />
     case 'assistant': return <Assistant />

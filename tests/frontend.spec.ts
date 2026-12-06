@@ -10,6 +10,8 @@ const screens = [
   ['/seats/101', 'Choose your seats'],
   ['/booking', 'Review booking'],
   ['/ticket', 'Digital ticket'],
+  ['/map', 'Corridor map'],
+  ['/verify-ticket', 'Ticket verification'],
   ['/track', 'Track train'],
   ['/station', 'Station guide'],
   ['/assistant', 'Travel assistant'],
@@ -24,6 +26,7 @@ for (const width of [320, 768, 1440]) {
     for (const [path, heading] of screens) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
       const pageWidth = await page.locator('html').evaluate(node => node.scrollWidth)
       expect(pageWidth, path).toBeLessThanOrEqual(width)
     }
@@ -109,4 +112,40 @@ test('public station and FAQ documents persist locally without passenger records
     }
   }))
   expect(storedKeys).toEqual(['faq:en', 'station-guides'])
+})
+
+test('sample booking issues a downloadable QR, and cancelled tickets fail verification', async ({ page }) => {
+  await page.goto('/trains')
+  await page.getByRole('link', { name: 'Choose seats' }).first().click()
+  await page.getByRole('button', { name: 'C1 1B, accessible', exact: true }).click()
+  await page.getByRole('button', { name: 'Review booking' }).click()
+  await page.getByLabel(/Passenger 1 name/).fill('Sample Only')
+  await page.getByRole('button', { name: 'Simulate payment and book' }).click()
+  await page.getByRole('link', { name: 'View digital ticket' }).click()
+  await expect(page.getByRole('img', { name: 'Ticket verification QR code' })).toBeVisible()
+  await expect(page.getByText('Demo passenger 1', { exact: true })).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download ticket' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^mahsr-ticket-DEMO-.*\.html$/)
+  await page.getByRole('link', { name: 'Verify ticket' }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket verified' })).toBeVisible()
+  const verificationUrl = page.url()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Digital ticket', exact: true })).toBeVisible()
+  await page.goto('/dashboard')
+  await expect(page.getByRole('link', { name: 'View digital ticket' })).toBeVisible()
+  await page.getByRole('link', { name: 'Booking history' }).click()
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click()
+  await page.goto(verificationUrl)
+  await expect(page.getByRole('heading', { name: 'Ticket not valid' })).toBeVisible()
+})
+
+test('corridor map selects stations and Back returns to the station guide', async ({ page }) => {
+  await page.goto('/station')
+  await page.getByRole('link', { name: 'Open corridor map' }).click()
+  await page.getByRole('button', { name: 'Surat', exact: true }).click()
+  await expect(page.getByText('Surat · Gujarat · Stop 7 of 12')).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Station guide', exact: true })).toBeVisible()
 })

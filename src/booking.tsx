@@ -154,7 +154,10 @@ function Checkout({ query }: { query: string }) {
       <div className="row"><CircleCheck size={22} /><h2>{receipt.status === 'confirmed' ? 'Booking confirmed' : 'Booking cancelled'}</h2></div>
       <p>Booking reference <strong>{receipt.reference}</strong></p>
       <p>{currency(receipt.total_paise)} · Simulated payment</p>
-      <Action to="/bookings">View booking history</Action>
+      <div className="row wrap-row">
+        {receipt.status === 'confirmed' && <Action to={`/ticket?booking=${receipt.id}`}>View digital ticket</Action>}
+        <Action to="/bookings" tone="secondary">View booking history</Action>
+      </div>
     </Card> : !run ? <Card><p>Choose a train and seats to begin.</p><Action to="/plan">Plan a journey</Action></Card> :
       error ? <><ErrorMessage>{error}</ErrorMessage><Button type="button" onClick={retry}>Retry booking details</Button></> :
         !quote ? <Loading /> : !validSelection ? <ErrorMessage>Return to the seat map and choose one seat per passenger.</ErrorMessage> :
@@ -221,7 +224,8 @@ export function BookingHistory() {
       <div className="row between wrap-row"><h2>{booking.from_name} → {booking.to_name}</h2><span className="tag">{booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}</span></div>
       <p>{booking.train_name} · {booking.service_date} · {booking.seats.join(', ')}</p>
       <p>{booking.reference} · {currency(booking.total_paise)} simulated total</p>
-      {booking.status === 'confirmed' && booking.service_date >= demoDate() && <Button type="button" tone="secondary" onClick={() => setToCancel(booking)}>Cancel booking</Button>}
+      <div className="row wrap-row"><Action to={`/ticket?booking=${booking.id}`} tone="light">View digital ticket</Action>
+      {booking.status === 'confirmed' && booking.service_date >= demoDate() && <Button type="button" tone="secondary" onClick={() => setToCancel(booking)}>Cancel booking</Button>}</div>
     </Card>)}</div>
     {toCancel && <Modal title="Cancel this booking?" onClose={() => { if (!busy) setToCancel(null) }}>
       <p>This releases the seats for {toCancel.reference}.</p>

@@ -1,12 +1,14 @@
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Menu, TrainFront, UserRound, X } from 'lucide-react'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Menu, TrainFront, UserRound, X } from 'lucide-react'
 import { Account, ProfilePage } from './account'
 import { AuthProvider, RequirePassenger, useAuth } from './auth'
 import { Landing, Planner, Results } from './journey'
 import { Booking, BookingHistory, Seats } from './booking'
-import { Action, ErrorMessage, Loading, Page } from './ui'
+import { TicketPage, VerifyTicketPage } from './tickets'
+import { CorridorMap } from './corridor-map'
+import { Action, Button, ErrorMessage, Loading, Page } from './ui'
 import './style.css'
 
 const Services = lazy(() => import('./services'))
@@ -35,15 +37,27 @@ function Header() {
   </div></header>
 }
 
+function BackButton() {
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const hasPreviousPage = Number(window.history.state?.idx ?? 0) > 0
+  const fallback = pathname === '/ticket' ? '/bookings' : pathname.startsWith('/seats/') ? `/trains${search}` : '/'
+  return <div className="wrap page-back no-print">
+    <Button type="button" tone="secondary" disabled={!hasPreviousPage && pathname === '/'}
+      onClick={() => hasPreviousPage ? navigate(-1) : navigate(fallback, { replace: true })}><ArrowLeft size={16} /> Back</Button>
+  </div>
+}
+
 function App() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
   return <>
-    <a className="skip" href="#main">Skip to main content</a>
+    <a className="skip" href="#main" onClick={event => { event.preventDefault(); document.getElementById("main")?.focus() }}>Skip to main content</a>
     <Header key={pathname} />
-    <main id="main">
+    <main id="main" tabIndex={-1}>
+      <BackButton />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -58,7 +72,9 @@ function App() {
           <Route path="/reset-password" element={<Account key="reset" mode="reset" />} />
           <Route path="/profile" element={<RequirePassenger><ProfilePage /></RequirePassenger>} />
           <Route path="/dashboard" element={<RequirePassenger><Services page="dashboard" /></RequirePassenger>} />
-          <Route path="/ticket" element={<RequirePassenger><Services page="ticket" /></RequirePassenger>} />
+          <Route path="/ticket" element={<RequirePassenger><TicketPage /></RequirePassenger>} />
+          <Route path="/verify-ticket" element={<VerifyTicketPage />} />
+          <Route path="/map" element={<CorridorMap />} />
           {['track', 'station', 'assistant'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
           <Route path="*" element={<Page title="Page unavailable" description="This address does not match a MAHSR Connect page."><ErrorMessage>Check the address or return home.</ErrorMessage><Action to="/">Return home</Action></Page>} />
         </Routes>

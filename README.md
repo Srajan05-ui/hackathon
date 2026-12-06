@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 5 adds coach and seat selection, simulated checkout, and booking history to the PostgreSQL journey planner. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 6 adds QR tickets, verification, a booking-backed dashboard, and a schematic corridor map to the PostgreSQL journey planner. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
 
 | Topic | Documents |
 | --- | --- |
@@ -16,7 +16,7 @@ The [repository audit and roadmap](docs/phase-0-audit.md) record the starting po
 
 ## Frontend preview
 
-Without a configured Supabase project, the preview supports sample search, seat selection, simulated checkout, booking history and cancellation in the same browser tab. The sample history stores booking summaries without passenger names. For authenticated booking persistence, follow the [local Supabase setup](docs/auth.md#phase-3-implementation-and-local-verification). Digital ticket issuance and live updates are scheduled for later phases.
+Without a configured Supabase project, the preview supports sample search, seat selection, simulated checkout, booking history and cancellation in the same browser tab. The sample history stores booking summaries without passenger names. For authenticated booking persistence, follow the [local Supabase setup](docs/auth.md#phase-3-implementation-and-local-verification). The preview also generates one sample QR ticket per selected seat, with placeholder passenger names. Live train updates are scheduled for a later phase.
 
 Use Node.js 24 and npm to run the frontend.
 
@@ -53,3 +53,11 @@ For the configured browser tests, provide the local Supabase URL and public key,
 Search a simulated journey, choose a train, select one seat per passenger, and review the fare. Enter sample passenger names and choose **Simulate payment and book**. Confirm the reference in **Booking history**. A cancellation releases the seats for this demo journey. The checkout does not collect payment credentials or charge money.
 
 The configured flow requires the Phase 5 migration, the search seed and an authenticated account. To run the API race and checkout tests, provide the local Supabase URL and publishable key along with access tokens for two distinct disposable test passengers as `MAHSR_BOOKING_TEST_FIRST_TOKEN` and `MAHSR_BOOKING_TEST_SECOND_TOKEN`. Run `npm run test:e2e -- tests/booking.spec.ts` against the disposable database. The tests use local test sessions, exercise the real Data API, and cancel the reservations they create. Keep test access tokens out of version control.
+
+## Phase 6 tickets and map
+
+Complete checkout, then choose **View digital ticket**. Select a passenger ticket when a booking has multiple seats. Use **Download ticket** for a standalone HTML copy, **Print ticket** to print or save as PDF, or **Verify ticket** to check validity. Cancellation makes the ticket fail verification. A sample QR verifies only in the original demo browser tab. A configured Supabase environment can verify a ticket from another device that can reach the app.
+
+In **My journey**, view upcoming or recent bookings, departure and arrival times, platform details and links to tickets. The **Corridor map** shows the twelve stations as a schematic. The shared **Back** button follows the app history or falls back to a relevant page on direct visits.
+
+To verify against the database, apply the Phase 6 migration and run `npm run test:e2e -- tests/booking.spec.ts` with the test configuration above. The default frontend suite tests booking through QR download and verification, cancellation, corridor map interaction and Back navigation.

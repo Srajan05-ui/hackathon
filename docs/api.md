@@ -49,3 +49,9 @@ See [database](database.md) and [architecture](architecture.md).
 | `cancel_booking(booking_id)` | Booking owner | Marks a Phase 5 simulated booking cancelled and releases its seat legs. |
 
 The booking RPC computes the fare and the seat legs on the server. An identical retry with the same key returns the existing receipt. A reused key with altered details returns a validation error. A conflicting seat claim returns HTTP 409 and rolls back the booking and its passenger and inventory records. Cancellation is idempotent and remains in history.
+
+## Phase 6 digital tickets
+
+- `booking_tickets(requested_booking)` returns one ticket per passenger for an owned booking. When the booking ID is omitted, it returns the caller's latest booking. The response includes the passenger name, route, date, times, platform, coach, seat, booking status and opaque verification token.
+- `verify_ticket(token)` is a public POST RPC. It returns only a boolean. A malformed or unknown token, a cancelled booking or a past journey returns false. The token is carried in the QR link's browser fragment and submitted in the verification request body.
+- `booking_history()` also returns the train number, endpoint times and platform for the dashboard. A missing platform is shown as unassigned.

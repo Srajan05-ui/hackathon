@@ -65,6 +65,15 @@ test('concurrent overlapping bookings claim the seat only once and isolate booki
     expect(inventory.find(item => item.id === extraSeat.id)?.available).toBe(true)
     const ownHistory = await rpc(request, 'booking_history', {}, winner.token)
     expect(await ownHistory.json()).toEqual(expect.arrayContaining([expect.objectContaining({ id: booking.id })]))
+    const tickets = await rpc(request, 'booking_tickets', { requested_booking: booking.id }, winner.token)
+    expect(tickets.ok()).toBe(true)
+    const [ticket] = await tickets.json() as { token: string; passenger_name: string; reference: string }[]
+    expect(ticket).toMatchObject({ passenger_name: 'Test Passenger', reference: booking.reference })
+    expect(ticket.token).toMatch(/^[a-f0-9-]{36}$/)
+    const otherTicket = await rpc(request, 'booking_tickets', { requested_booking: booking.id }, loser.token)
+    expect(await otherTicket.json()).toEqual([])
+    const verification = await rpc(request, 'verify_ticket', { token: ticket.token })
+    expect(await verification.json()).toBe(true)
     const otherHistory = await rpc(request, 'booking_history', {}, loser.token)
     expect(await otherHistory.json()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: booking.id })]))
     expect((await rpc(request, 'cancel_booking', { booking_id: booking.id }, loser.token)).ok()).toBe(false)
@@ -72,12 +81,19 @@ test('concurrent overlapping bookings claim the seat only once and isolate booki
     // A journey starting where the longer journey ends can use the same physical seat.
     const onward = await rpc(request, 'create_booking', {
       ...payload, from_code: 'ADI', to_code: 'SBI', idempotency_key: randomUUID(),
+      passengers: [...payload.passengers, { seat_id: extraSeat.id, name: 'Onward Passenger' }],
     }, loser.token)
     expect(onward.ok()).toBe(true)
     const onwardReceipt = await onward.json() as Receipt
     receipts.push({ token: loser.token, booking: onwardReceipt })
+    const onwardTickets = await rpc(request, 'booking_tickets', { requested_booking: onwardReceipt.id }, loser.token)
+    const onwardTokens = (await onwardTickets.json() as { token: string }[]).map(item => item.token)
+    expect(onwardTokens).toHaveLength(2)
+    expect(new Set([ticket.token, ...onwardTokens]).size).toBe(3)
     expect((await rpc(request, 'cancel_booking', { booking_id: booking.id }, winner.token)).ok()).toBe(true)
     expect((await rpc(request, 'cancel_booking', { booking_id: booking.id }, winner.token)).ok()).toBe(true)
+    const cancelledVerification = await rpc(request, 'verify_ticket', { token: ticket.token })
+    expect(await cancelledVerification.json()).toBe(false)
     const restored = await rpc(request, 'get_seat_map', segment)
     expect((await restored.json() as typeof available).seats.find(item => item.id === seat.id)?.available).toBe(true)
   } finally {
@@ -106,7 +122,14 @@ test('a signed-in passenger completes checkout and sees their booking through th
   await page.getByRole('button', { name: 'Simulate payment and book' }).click()
   await expect(page.getByRole('heading', { name: 'Booking confirmed' })).toBeVisible()
   const reference = await page.getByText(/^MAHSR-[A-F0-9]{32}$/).innerText()
-  await page.getByRole('link', { name: 'View booking history' }).click()
+  await page.getByRole('link', { name: 'View digital ticket' }).click()
+  await expect(page.getByText('Browser Test Passenger', { exact: true })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Ticket verification QR code' })).toBeVisible()
+  await page.getByRole('link', { name: 'Verify ticket' }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket verified' })).toBeVisible()
+  await page.goto('/dashboard')
+  await expect(page.getByText(reference, { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Booking history' }).click()
   const record = page.locator('section').filter({ hasText: reference })
   await expect(record.getByText('Confirmed', { exact: true })).toBeVisible()
   await record.getByRole('button', { name: 'Cancel booking' }).click()

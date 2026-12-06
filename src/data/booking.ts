@@ -13,13 +13,14 @@ export type SeatMap = {
 type BookingReceipt = { id: string; reference: string; total_paise: number; status: 'confirmed' | 'cancelled' }
 export type BookingSummary = BookingReceipt & {
   service_date: string; train_name: string; from_name: string; to_name: string; seats: string[]
+  train_number?: string; departure_at?: string | null; arrival_at?: string | null; platform?: string | null
 }
 type Passenger = { seat_id: string; name: string }
 
 const demoHistoryKey = 'mahsr:sample-bookings'
 type DemoBooking = BookingSummary & { run: string; from: string; to: string; seatIds: string[] }
 
-function demoHistory(): DemoBooking[] {
+export function demoHistory(): DemoBooking[] {
   return JSON.parse(sessionStorage.getItem(demoHistoryKey) ?? '[]') as DemoBooking[]
 }
 
@@ -91,7 +92,8 @@ export async function submitBooking(run: string, journey: Journey, passengers: P
     if (seatIds.some(id => !map.seats.some(seat => seat.available && seat.id === id))) throw new SeatConflict()
     const reservation: DemoBooking = {
       id: key, reference: `DEMO-${key.replaceAll('-', '').toUpperCase()}`, total_paise: map.fare_paise * passengers.length,
-      status: 'confirmed', service_date: journey.date, train_name: map.train_name,
+      status: 'confirmed', service_date: journey.date, train_name: map.train_name, train_number: map.train_number,
+      departure_at: map.departure_at, arrival_at: map.arrival_at, platform: '1',
       from_name: stationName(journey.from), to_name: stationName(journey.to),
       seats: seatIds, run, from: journey.from, to: journey.to, seatIds,
     }

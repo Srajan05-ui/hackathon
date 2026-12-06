@@ -183,3 +183,9 @@ progress { width: 100%; accent-color: var(--blue); }
 .station-steps { list-style: decimal; padding-left: 22px; margin: 10px 0; }
 .station-steps li { margin-bottom: 8px; }
 @media (max-width: 760px) { .station-navigation { grid-template-columns: minmax(0, 1fr); } }
+
+.tracking-map { height: clamp(260px, 44vw, 490px); margin-top: 12px; border-radius: 10px; background: #e9f0f6; }
+.tracking-stops { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-block: 12px; }
+.notices { display: grid; gap: 8px; list-style: none; padding: 0; }
+.notices li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid #e6edf4; }
+.notices small { color: #4f6580; }

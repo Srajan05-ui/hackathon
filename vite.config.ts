@@ -9,5 +9,6 @@ export default defineConfig(({ mode }) => {
   if (key && !isBrowserKey(key)) {
     throw new Error('VITE_SUPABASE_PUBLISHABLE_KEY must be a browser publishable or legacy anon key.')
   }
-  return { plugins: [react(), tailwindcss()] }
+  const proxy = { '/api': process.env.MAHSR_BACKEND_URL ?? 'http://127.0.0.1:8009' }
+  return { plugins: [react(), tailwindcss()], server: { proxy }, preview: { proxy } }
 })

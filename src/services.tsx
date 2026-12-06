@@ -1,7 +1,9 @@
 import { use, useEffect, useState } from 'react'
 import { MapPin, MessageCircle, TrainFront } from 'lucide-react'
-import { demoDate, stations, trains } from './mock'
+import { demoDate } from './mock'
 import { loadBookings, type BookingSummary } from './data/booking'
+import { trainTime, useTracking } from './data/tracking'
+import { Notifications } from './notifications'
 import { isPreview } from './data/supabase'
 import { sampleAnswers } from './data/documents'
 import { Action, Button, Card, ErrorMessage, Field, Loading, Page } from './ui'
@@ -33,18 +35,9 @@ function Dashboard() {
     <section className="section-gap">
       <h2>{upcoming.length || !journeys.length ? 'Upcoming journeys' : 'Recent bookings'}</h2>
       {error ? <ErrorMessage>{error}</ErrorMessage> : !bookings ? <Loading /> : journeys.length === 0 ? <p>No bookings yet.</p> :
-        <div className="stack section-gap">{journeys.map(booking => <Card key={booking.id}>
-          <div className="row between wrap-row"><h3>{booking.from_name} → {booking.to_name}</h3><span className="tag">{booking.status === 'cancelled' ? 'Cancelled' : booking.boarded_at ? 'Boarded' : 'Confirmed'}</span></div>
-          <p>{booking.train_number} · {booking.train_name} · {booking.service_date}</p>
-          {booking.departure_at && <p>Departure {dashboardTime.format(new Date(booking.departure_at))} IST{booking.arrival_at ? ` · Arrival ${dashboardTime.format(new Date(booking.arrival_at))} IST` : ''}</p>}
-          <p>Platform {booking.platform ?? 'not assigned'} · {booking.seats.join(', ')}</p>
-          <p>{booking.reference}</p>
-          <div className="row wrap-row">
-            <Action to={`/ticket?booking=${booking.id}`} tone="secondary">View digital ticket</Action>
-            {booking.status === 'confirmed' && <Action to={`/boarding?booking=${booking.id}`} tone="secondary">Boarding assistance</Action>}
-          </div>
-        </Card>)}</div>}
+        <div className="stack section-gap">{journeys.map(booking => <JourneyCard key={booking.id} booking={booking} />)}</div>}
     </section>
+    <Notifications />
     <div className="three-grid section-gap">
       <Card><TrainFront /><h3>Train status</h3><p>See arrival estimates and station progress.</p><Action to="/track" tone="light">Track train</Action></Card>
       <Card><MapPin /><h3>Station guide</h3><p>Find the boarding gate and station facilities.</p><Action to="/station" tone="light">Explore station</Action><Action to="/map" tone="light">Corridor map</Action></Card>
@@ -53,14 +46,23 @@ function Dashboard() {
   </Page>
 }
 
-function Tracking() {
-  return <Page title="Track train" description="Simulated snapshot for HSR 101 · Corridor Express">
-    <Action to="/map" tone="light">Open corridor map</Action>
-    <div className="split">
-      <Card><h2>Corridor timeline</h2><ol className="timeline">{stations.slice(0, 5).map((station, index) => <li key={station.code} className={index === 2 ? 'current' : ''}><strong>{station.name}</strong><span>{index === 2 ? 'Current stop' : index < 2 ? 'Departed' : index === 3 ? 'Next stop' : 'Destination'}</span></li>)}</ol></Card>
-      <Card><span className="tag">On schedule</span><h2>Arrival estimate</h2><p className="big-number">{trains[0].arrive}</p><p>Ahmedabad · 214 km/h sample speed</p><label className="field">Journey progress <progress max={100} value={56}>56%</progress></label></Card>
+function JourneyCard({ booking }: { booking: BookingSummary }) {
+  const live = useTracking(booking.status === 'confirmed' && booking.service_date === demoDate() ? booking.run_id : undefined)?.snapshot
+  const origin = live?.stops.find(stop => stop.code === booking.from_code)
+  const destination = live?.stops.find(stop => stop.code === booking.to_code)
+  return <Card>
+    <div className="row between wrap-row"><h3>{booking.from_name} → {booking.to_name}</h3><span className="tag">{booking.status === 'cancelled' ? 'Cancelled' : booking.boarded_at ? 'Boarded' : 'Confirmed'}</span></div>
+    <p>{booking.train_number} · {booking.train_name} · {booking.service_date}</p>
+    {booking.departure_at && <p>Departure {dashboardTime.format(new Date(booking.departure_at))} IST{booking.arrival_at ? ` · Scheduled arrival ${dashboardTime.format(new Date(booking.arrival_at))} IST` : ''}</p>}
+    {destination?.arrival && <p>Simulated arrival estimate {trainTime(destination.arrival)}{live?.delay_minutes ? ` · ${live.delay_minutes} min delay` : ''}</p>}
+    <p>Platform {origin?.platform ?? booking.platform ?? 'not assigned'}{origin?.gate && ` · Gate ${origin.gate}`} · {booking.seats.join(', ')}</p>
+    <p>{booking.reference}</p>
+    <div className="row wrap-row">
+      <Action to={`/ticket?booking=${booking.id}`} tone="secondary">View digital ticket</Action>
+      {booking.run_id && <Action to={`/track?run=${booking.run_id}&to=${booking.to_code ?? ''}`} tone="light">Track this train</Action>}
+      {booking.status === 'confirmed' && <Action to={`/boarding?booking=${booking.id}`} tone="secondary">Boarding assistance</Action>}
     </div>
-  </Page>
+  </Card>
 }
 
 function Assistant() {
@@ -89,7 +91,6 @@ function Assistant() {
 export default function Services({ page }: { page: string }) {
   switch (page) {
     case 'dashboard': return <Dashboard />
-    case 'track': return <Tracking />
     case 'assistant': return <Assistant />
     default: return <ErrorMessage>Service unavailable.</ErrorMessage>
   }

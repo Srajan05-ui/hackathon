@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
+import { backendRequest } from './data/api'
 import { configurationError, isPreview, supabase } from './data/supabase'
 import { PhoneAccount, phoneAuthEnabled } from './phone-account'
 import { passenger } from './mock'
@@ -112,7 +113,7 @@ export function ProfilePage() {
   useEffect(() => {
     if (!supabase || !userId) return
     let active = true
-    void supabase.from('profiles').select('display_name, locale').eq('id', userId).single().then(({ data, error }) => {
+    void backendRequest<{ display_name: string; locale: string }>('/profile', {}, true).then(({ data, error }) => {
       if (!active) return
       if (error) setError('Could not load your passenger profile.')
       else setProfile(data)
@@ -136,7 +137,7 @@ export function ProfilePage() {
     }
     setBusy(true)
     try {
-      const { error } = await supabase.from('profiles').update(values).eq('id', userId).select('id').single()
+      const { error } = await backendRequest('/profile', { method: 'PATCH', body: JSON.stringify(values) }, true)
       if (error) setError('Could not save your profile.')
       else setNotice('Profile updated.')
     } finally {

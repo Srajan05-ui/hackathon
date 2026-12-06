@@ -1,6 +1,7 @@
 import { coaches, demoDate, seatLetters, seatRows, stationName, stations, trains } from '../mock'
 import type { Journey } from './search'
-import { isPreview, supabase } from './supabase'
+import { isPreview } from './supabase'
+import { rpc } from './api'
 
 export type Seat = {
   id: string; coach: string; label: string; row: number; column: number
@@ -14,7 +15,7 @@ type BookingReceipt = { id: string; reference: string; total_paise: number; stat
 export type BookingSummary = BookingReceipt & {
   service_date: string; train_name: string; from_name: string; to_name: string; seats: string[]
   train_number?: string; departure_at?: string | null; arrival_at?: string | null; platform?: string | null
-  gate?: string | null; from_code?: string; boarded_at?: string | null
+  gate?: string | null; from_code?: string; to_code?: string; run_id?: string; boarded_at?: string | null
 }
 type Passenger = { seat_id: string; name: string }
 
@@ -58,16 +59,11 @@ export function sampleSeatMap(run: string, journey: Journey): SeatMap {
   }
 }
 
-function bookingClient() {
-  if (!supabase) throw new Error('Booking is unavailable until Supabase is configured.')
-  return supabase
-}
-
 export async function loadSeatMap(run: string, journey: Journey, signal: AbortSignal): Promise<SeatMap> {
   if (isPreview) return sampleSeatMap(run, journey)
-  const result = await bookingClient().rpc('get_seat_map', {
+  const result = await rpc<SeatMap>('get_seat_map', {
     run_id: run, from_code: journey.from, to_code: journey.to, travel_class: journey.travelClass.toLowerCase(),
-  }).abortSignal(signal)
+  }, false, signal)
   if (result.error) throw new Error('Could not load the seat map. Please retry.')
   if (!result.data || result.data.service_date !== journey.date) {
     throw new Error('This train does not serve the selected journey or date.')
@@ -102,10 +98,10 @@ export async function submitBooking(run: string, journey: Journey, passengers: P
     return reservation
   }
 
-  const { data, error } = await bookingClient().rpc('create_booking', {
+  const { data, error } = await rpc<BookingReceipt>('create_booking', {
     run_id: run, from_code: journey.from, to_code: journey.to, travel_class: journey.travelClass.toLowerCase(),
     passengers, idempotency_key: key,
-  })
+  }, true)
   if (error?.code === '23505') throw new SeatConflict()
   if (error?.code === '22023') {
     throw new Error(error.message === 'Booking request already used'
@@ -118,7 +114,7 @@ export async function submitBooking(run: string, journey: Journey, passengers: P
 
 export async function loadBookings(signal: AbortSignal): Promise<BookingSummary[]> {
   if (isPreview) return demoHistory()
-  const { data, error } = await bookingClient().rpc('booking_history').abortSignal(signal)
+  const { data, error } = await rpc<BookingSummary[]>('booking_history', {}, true, signal)
   if (error) throw new Error('Could not load booking history. Please retry.')
   return data as BookingSummary[]
 }
@@ -129,7 +125,7 @@ export async function cancelBooking(id: string): Promise<void> {
     sessionStorage.setItem(demoHistoryKey, JSON.stringify(history))
     return
   }
-  const { error } = await bookingClient().rpc('cancel_booking', { booking_id: id })
+  const { error } = await rpc('cancel_booking', { booking_id: id }, true)
   if (error) throw new Error('Could not cancel this booking.')
 }
 
@@ -143,7 +139,7 @@ export async function confirmBoarding(id: string): Promise<string> {
     sessionStorage.setItem(demoHistoryKey, JSON.stringify(updated))
     return timestamp
   }
-  const { data, error } = await bookingClient().rpc('confirm_boarding', { booking_id: id })
+  const { data, error } = await rpc<string>('confirm_boarding', { booking_id: id }, true)
   if (error || typeof data !== 'string') throw new Error('Could not confirm boarding for this booking.')
   return data
 }

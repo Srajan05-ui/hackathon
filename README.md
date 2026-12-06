@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 7 adds interactive simulated station maps, step-free walking routes and booking-linked boarding assistance. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 8 adds the Python application API, live simulated train tracking and passenger notifications. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
 
 | Topic | Documents |
 | --- | --- |
@@ -16,12 +16,14 @@ The [repository audit and roadmap](docs/phase-0-audit.md) record the starting po
 
 ## Frontend preview
 
-Without a configured Supabase project, the preview supports sample search, seat selection, simulated checkout, booking history and cancellation in the same browser tab. The sample history stores booking summaries without passenger names. For authenticated booking persistence, follow the [local Supabase setup](docs/auth.md#phase-3-implementation-and-local-verification). The preview also generates one sample QR ticket per selected seat, with placeholder passenger names. Live train updates are scheduled for a later phase.
+Without a configured Supabase project, the preview supports sample search, seat selection, simulated checkout, booking history and cancellation in the same browser tab. The sample history stores booking summaries without passenger names. For authenticated booking persistence, follow the [local Supabase setup](docs/auth.md#phase-3-implementation-and-local-verification). The preview also generates one sample QR ticket per selected seat, with placeholder passenger names. With the Python API running, the sample preview also includes accelerated train tracking.
 
-Use Node.js 24 and npm to run the frontend.
+Use Node.js 24, npm and Python 3.10 or newer. Start the application API and frontend in separate terminals.
 
 ```sh
 npm ci
+npm run backend
+# In another terminal
 npm run dev
 ```
 
@@ -66,6 +68,27 @@ To verify against the database, apply the Phase 6 migration and run `npm run tes
 
 Open **Station guide** and select a station, a starting point and a destination. Click map markers to change the destination or use the selectors. Enable **Step-free route** to route via the lift. The route summary shows walking directions, distance and an estimated duration.
 
-From a confirmed booking in **My journey** or **Booking history**, open **Boarding assistance** to see the assigned platform, gate, coach position, seat, scheduled countdown and ticket shortcut. The demonstration uses a boarding window that opens 20 minutes before scheduled departure. Manual demo boarding records the confirmation independently of this countdown. Live operations and alerts are scheduled for Phase 8.
+From a confirmed booking in **My journey** or **Booking history**, open **Boarding assistance** to see the assigned platform, gate, coach position, seat, scheduled countdown and ticket shortcut. The demonstration uses a boarding window that opens 20 minutes before scheduled departure. Manual demo boarding records the confirmation independently of this countdown. Phase 8 displays simulated operational changes and alerts alongside these scheduled details.
 
 Apply the Phase 7 migration for authenticated demo boarding. Verify route calculations and the sample workflow with `npm run test:e2e -- tests/station.spec.ts`. For database authorization and idempotency checks, run `supabase/tests/phase7.sql` against a seeded local test database with `psql -v ON_ERROR_STOP=1`.
+
+
+## Phase 8 Python API, tracking and alerts
+
+The React frontend calls `/api` on the Python application service. Vite proxies it to `http://127.0.0.1:8009` during development. Use `MAHSR_BACKEND_PORT` for a different Python port and `MAHSR_BACKEND_URL` for the Vite proxy target. Serve the production frontend and API behind the same origin when configuring hosting.
+
+Sample mode needs no database credentials. Open **Track train** to follow the accelerated demonstration. The route follows approximate station coordinates and OpenStreetMap tiles require a network connection. The map, schedule and progress are simulated.
+
+For authenticated mode, apply the Phase 8 migration and configure the existing frontend Supabase variables. In the Python process also set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Supabase Auth continues to issue passenger sessions. Python forwards the caller's token for protected application operations, and PostgreSQL retains row-level policies and booking transactions. The backend uses the Python standard library.
+
+Set `SUPABASE_SERVICE_ROLE_KEY` only on the Python server to enable the notification worker. It checks simulated services with confirmed reservations every 30 seconds. It publishes only events relevant to each booking. Owners can see and mark read their alerts. If Supabase Realtime is enabled for the notifications table, changes trigger immediate refreshes. Periodic polling covers reconnects and local stacks without Realtime.
+
+Verification commands:
+
+```sh
+python3 -m unittest backend.test_simulation
+MAHSR_TRACKING_E2E=1 npm run test:e2e -- tests/tracking.spec.ts
+docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase8.sql
+```
+
+Run the existing configured booking and search tests with the Python API connected to the same disposable Supabase stack. The notification SQL test rolls back its synthetic records.

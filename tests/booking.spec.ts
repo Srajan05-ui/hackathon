@@ -136,3 +136,36 @@ test('a signed-in passenger completes checkout and sees their booking through th
   await page.getByRole('button', { name: 'Confirm cancellation' }).click()
   await expect(record.getByText('Cancelled', { exact: true })).toBeVisible()
 })
+
+test('Python delivers owner-only alerts and saves read state', async ({ page, request }) => {
+  test.skip(process.env.MAHSR_PHASE8_FIXTURE !== '1', 'Requires a past simulated run with alerts published for the first test passenger.')
+  const claims = JSON.parse(Buffer.from(firstToken.split('.')[1], 'base64url').toString()) as { sub: string }
+  await page.route('**/auth/v1/token?grant_type=password', route => route.fulfill({ json: {
+    access_token: firstToken, token_type: 'bearer', expires_in: 3600, refresh_token: 'test-session',
+    user: { id: claims.sub, aud: 'authenticated', role: 'authenticated', email: 'booking-test@example.test' },
+  } }))
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('booking-test@example.test')
+  await page.getByLabel('Password').fill('Synthetic-test-password-1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Journey notifications' })).toBeVisible()
+  const notice = page.locator('li').filter({ hasText: 'Arrived at Surat.' })
+  await expect(notice).toBeVisible()
+  const unauthorized = await request.get('/api/notifications')
+  expect(unauthorized.status()).toBe(401)
+  const other = await request.get('/api/notifications', { headers: { Authorization: `Bearer ${secondToken}` } })
+  expect(await other.json()).not.toEqual(expect.arrayContaining([expect.objectContaining({ message: 'Arrived at Surat.' })]))
+  if (await notice.getByRole('button', { name: 'Mark read' }).isVisible()) {
+    await notice.getByRole('button', { name: 'Mark read' }).click()
+  }
+  await expect(notice.getByRole('button', { name: 'Mark read' })).toHaveCount(0)
+  await page.reload()
+  await expect(notice).toBeVisible()
+  await expect(notice.getByRole('button', { name: 'Mark read' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Passenger profile' }).click()
+  await page.getByLabel('Display name').fill('Python Test Passenger')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('Profile updated.', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Display name')).toHaveValue('Python Test Passenger')
+})

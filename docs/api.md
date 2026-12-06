@@ -63,3 +63,11 @@ The booking RPC computes the fare and the seat legs on the server. An identical 
 - `cancel_booking(booking_id)` rejects a booking after boarding confirmation. Boarding and cancellation serialize on the booking row.
 
 The station-routing graph is public IndexedDB content. It includes no bookings or passenger information. Guide links use public station and platform identifiers and a coach code to select a position on the schematic.
+
+## Phase 8 Python application API
+
+- `GET /api/tracking?run=sample|<run UUID>` returns position, delay, speed, progress, ordered stops and operating estimates. Sample mode runs on an accelerated clock.
+- `GET /api/stations`, `GET /api/profile` and `PATCH /api/profile` expose predefined data operations. Profile requests require the passenger’s access token.
+- `POST /api/rpc/<operation>` forwards only the known search, booking, ticket and boarding RPCs. The request cannot choose an arbitrary table or database function.
+- `GET /api/notifications` supports an optional booking filter. `PATCH /api/notifications/<id>` marks an owned alert read. Both require a passenger access token.
+- The service-role worker calls `simulation_targets()` and `publish_simulation_events(run_id, events)` internally. The browser API does not expose them.

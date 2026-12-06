@@ -1,6 +1,7 @@
 import { demoDate, stations, trains } from '../mock'
 import { sampleSeatMap } from './booking'
-import { isPreview, supabase } from './supabase'
+import { isPreview } from './supabase'
+import { backendRequest, rpc } from './api'
 
 export type Station = { code: string; name: string; region: string }
 export type Journey = { from: string; to: string; date: string; party: number; travelClass: 'Standard' | 'Business' }
@@ -36,9 +37,8 @@ export function parseJourney(params: URLSearchParams): Journey {
 
 export async function loadStations(signal: AbortSignal): Promise<Station[]> {
   if (isPreview) return stations
-  if (!supabase) throw new Error('Train search is unavailable until Supabase is configured.')
-  const result = await supabase.from('stations').select('code,name,region').order('corridor_order').abortSignal(signal)
-  if (result.error || !result.data.length) throw new Error('Could not load corridor stations. Check the database and retry.')
+  const result = await backendRequest<Station[]>('/stations', { signal })
+  if (result.error || !result.data?.length) throw new Error('Could not load corridor stations. Check the database and retry.')
   return result.data
 }
 
@@ -56,11 +56,10 @@ export async function searchRuns(journey: Journey, signal: AbortSignal): Promise
       }
     }).filter(train => train.seats >= journey.party)
   }
-  if (!supabase) throw new Error('Train search is unavailable until Supabase is configured.')
-  const result = await supabase.rpc('search_runs', {
+  const result = await rpc('search_runs', {
     from_code: journey.from, to_code: journey.to, travel_date: journey.date,
     travel_class: journey.travelClass.toLowerCase(), party_size: journey.party,
-  }).abortSignal(signal)
+  }, false, signal)
   if (result.error) throw new Error('Could not search the simulated timetable. Please retry.')
   const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
   return (result.data as {

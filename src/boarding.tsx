@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Clock3, MapPin, Ticket } from 'lucide-react'
 import { confirmBoarding, loadBookings, type BookingSummary } from './data/booking'
+import { Notifications } from './notifications'
+import { useTracking } from './data/tracking'
 import { coachDestination, coachPosition } from './data/station-routing'
 import { demoDate, stations } from './mock'
 import { Action, Button, Card, ErrorMessage, Loading, Modal, Page } from './ui'
@@ -31,6 +33,12 @@ function BoardingDetails({ id }: { id: string | null }) {
   const [busy, setBusy] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
   const [now, setNow] = useState(Date.now)
+  const live = useTracking(booking?.run_id)?.snapshot
+  const origin = live?.stops.find(stop => stop.code === booking?.from_code)
+  const effectiveBooking = booking && origin ? {
+    ...booking, departure_at: origin.departure ?? booking.departure_at,
+    platform: origin.platform ?? booking.platform, gate: origin.gate ?? booking.gate,
+  } : booking
   useEffect(() => {
     if (!id) return
     const request = new AbortController()
@@ -66,7 +74,8 @@ function BoardingDetails({ id }: { id: string | null }) {
     {error && <ErrorMessage>{error}</ErrorMessage>}
     {!id || booking === null ? <Card><p>Open boarding assistance from a booking in My journey.</p><Action to="/dashboard">My journey</Action></Card>
       : booking === undefined ? !error && <Loading />
-        : <BoardingSummary booking={booking} now={now} onConfirm={() => setShowConfirmation(true)} />}
+        : <BoardingSummary booking={effectiveBooking ?? booking} now={now} onConfirm={() => setShowConfirmation(true)} />}
+    {booking && <Notifications bookingId={booking.id} />}
     {showConfirmation && <Modal title="Confirm demo boarding?" onClose={() => { if (!busy) setShowConfirmation(false) }}>
       <p>This marks your simulated reservation as boarded.</p>
       <Button type="button" disabled={busy} onClick={() => void confirm()}>{busy ? 'Confirming…' : 'Confirm boarding'}</Button>
@@ -96,7 +105,7 @@ function BoardingSummary({ booking, now, onConfirm }: { booking: BookingSummary;
       <span className="tag" role="status">{status}</span>
       <h2>{booking.from_name} → {booking.to_name}</h2>
       <p>{booking.train_number ?? booking.train_name} · {booking.service_date}</p>
-      {Number.isFinite(departure) && <p>Scheduled departure {clockFormat.format(departure)} IST</p>}
+      {Number.isFinite(departure) && <p>Expected departure {clockFormat.format(departure)} IST</p>}
       {countdown && <p className="row"><Clock3 size={17} /> <strong>{countdown}</strong></p>}
       <p>Booking reference {booking.reference}</p>
       <p><strong>Platform {booking.platform ?? 'not assigned'} · Gate {booking.gate ?? 'not assigned'}</strong></p>

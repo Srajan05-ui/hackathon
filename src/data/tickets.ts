@@ -1,6 +1,7 @@
 import { demoDate, trains } from '../mock'
 import { demoHistory } from './booking'
-import { isPreview, supabase } from './supabase'
+import { isPreview } from './supabase'
+import { rpc } from './api'
 
 export type DigitalTicket = {
   token: string; passenger_name: string; reference: string; train_number: string; train_name: string
@@ -31,8 +32,7 @@ export async function loadTickets(bookingId: string | null, signal: AbortSignal)
       }
     })
   }
-  if (!supabase) throw new Error('Ticket service is unavailable until Supabase is configured.')
-  const result = await supabase.rpc('booking_tickets', { requested_booking: bookingId }).abortSignal(signal)
+  const result = await rpc<DigitalTicket[]>('booking_tickets', { requested_booking: bookingId }, true, signal)
   if (result.error) throw new Error('Could not load your ticket.')
   return result.data as DigitalTicket[]
 }
@@ -40,8 +40,7 @@ export async function loadTickets(bookingId: string | null, signal: AbortSignal)
 export async function verifyTicket(token: string, signal: AbortSignal) {
   if (isPreview) return demoHistory().some(booking => booking.status === 'confirmed'
     && booking.service_date >= demoDate() && booking.seats.some((_, index) => sampleToken(booking.id, index) === token))
-  if (!supabase) throw new Error('Ticket verification is unavailable until Supabase is configured.')
-  const result = await supabase.rpc('verify_ticket', { token }, { get: false }).abortSignal(signal)
+  const result = await rpc<boolean>('verify_ticket', { token }, false, signal)
   if (result.error) throw new Error('Could not verify this ticket. Please try again.')
   return result.data === true
 }

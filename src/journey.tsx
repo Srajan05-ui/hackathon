@@ -133,6 +133,7 @@ function JourneyResults({ query }: { query: string }) {
         <div><strong>{train.depart} → {train.arrive}</strong><p><Clock3 size={15} /> {Math.floor(train.minutes / 60)}h {train.minutes % 60}m · {train.stops.length ? train.stops.join(', ') : 'Direct'}</p></div>
         <div><strong>{inr(train.fare)}</strong><p>Estimated per passenger</p>
           <Action to={`/seats/${train.id}?${params}`}>{isPreview ? 'Choose seats' : 'Select train'} <ArrowRight size={16} /></Action>
+          {!isPreview && <Action to={`/track?run=${train.id}&to=${to}`} tone="light">Track train</Action>}
         </div>
       </Card>)}</div>
     </>}

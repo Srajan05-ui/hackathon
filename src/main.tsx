@@ -14,6 +14,7 @@ import { Action, Button, ErrorMessage, Loading, Page } from './ui'
 import './style.css'
 
 const Services = lazy(() => import('./services'))
+const TrainTracking = lazy(() => import('./train-tracking'))
 
 const navigation = [
   { to: '/plan', text: 'Plan a journey' },
@@ -79,7 +80,8 @@ function App() {
           <Route path="/map" element={<CorridorMap />} />
           <Route path="/station" element={<StationGuide />} />
           <Route path="/boarding" element={<RequirePassenger><Boarding /></RequirePassenger>} />
-          {['track', 'assistant'].map(page => <Route key={page} path={page} element={<Services page={page} />} />)}
+          <Route path="/track" element={<TrainTracking />} />
+          <Route path="/assistant" element={<Services page="assistant" />} />
           <Route path="*" element={<Page title="Page unavailable" description="This address does not match a MAHSR Connect page."><ErrorMessage>Check the address or return home.</ErrorMessage><Action to="/">Return home</Action></Page>} />
         </Routes>
       </Suspense>

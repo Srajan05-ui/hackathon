@@ -1,14 +1,18 @@
 import { defineConfig } from '@playwright/test'
 
+const testPort = Number(process.env.MAHSR_E2E_PORT ?? 3000)
+const baseURL = `http://127.0.0.1:${testPort}`
+
 export default defineConfig({
   testDir: './tests',
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL,
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
   webServer: {
-    command: 'npm run dev',
-    url: 'http://127.0.0.1:3000',
+    command: testPort === 3000 ? 'npm run dev' :
+      `npx --no-install vite --host 127.0.0.1 --port ${testPort} --strictPort --bypass-lock`,
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
   },
 })

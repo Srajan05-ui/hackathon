@@ -34,3 +34,7 @@ Use camelCase in frontend service results and map database naming in adapters. N
 Mock adapters return the same service result shapes. The simulator supplies schedules, fares, payments and railway events. External integrations are Supabase, OpenStreetMap tiles and optional Gemini.
 
 See [database](database.md) and [architecture](architecture.md).
+
+## Phase 4 train search
+
+`search_runs(from_code, to_code, travel_date, travel_class, party_size)` reads the seeded simulated timetable from PostgreSQL. Dates use Asia/Kolkata and must be within 90 days. It returns only trains serving the requested stops in order and with enough available seats in the requested class. Results include run ID, train number and name, departure and arrival timestamps, journey duration, intermediate station names, estimated fare in paise and a seat count. The public API exposes this aggregate without revealing individual reservations. The UI sorts by departure, duration or fare and filters by time of day. Applying the search seed again extends the demo calendar.

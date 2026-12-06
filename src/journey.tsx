@@ -1,41 +1,58 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeftRight, ArrowRight, Clock3, MapPin, Navigation, Search, Ticket, TrainFront } from 'lucide-react'
 import { coaches, demoDate, inr, seatLetters, seatRows, stationName, stations, trains } from './mock'
-import { Action, Button, Card, ErrorMessage, Field, Modal, Page } from './ui'
+import { lastSearchDate, loadStations, parseJourney, searchRuns, type SearchResult, type Station } from './data/search'
+import { isPreview } from './data/supabase'
+import { Action, Button, Card, ErrorMessage, Field, Loading, Modal, Page } from './ui'
 
 function JourneyForm() {
   const [query] = useSearchParams()
   const [from, setFrom] = useState(query.get('from') ?? 'BKC')
   const [to, setTo] = useState(query.get('to') ?? 'ADI')
   const [error, setError] = useState('')
+  const [availableStations, setStations] = useState<Station[]>(isPreview ? stations : [])
+  const [stationError, setStationError] = useState('')
+  const [stationRetry, setStationRetry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadStations(controller.signal).then(rows => {
+      if (!controller.signal.aborted) setStations(rows)
+    }).catch((reason: Error) => {
+      if (!controller.signal.aborted) setStationError(reason.message)
+    })
+    return () => controller.abort()
+  }, [stationRetry])
   const navigate = useNavigate()
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (from === to) {
-      setError('Choose two different stations.')
-      return
-    }
     const data = new FormData(event.currentTarget)
     const params = new URLSearchParams({ from, to, date: String(data.get('date')), party: String(data.get('party')), class: String(data.get('class')) })
-    navigate(`/trains?${params}`)
+    try {
+      parseJourney(params)
+      navigate(`/trains?${params}`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Check your journey details.')
+    }
   }
 
   return <Card className="trip-card">
     <h2>Find your train</h2>
-    <form onSubmit={search}>
+    {stationError && <><ErrorMessage>{stationError}</ErrorMessage><Button type="button" onClick={() => { setStationError(''); setStationRetry(retries => retries + 1) }}>Retry station list</Button></>}
+    {!stationError && !availableStations.length && <Loading />}
+    {availableStations.length > 0 && <form onSubmit={search}>
       <div className="trip-grid">
-        <Field label="From"><select value={from} onChange={event => { setFrom(event.target.value); setError('') }}>{stations.map(station => <option key={station.code} value={station.code}>{station.name}</option>)}</select></Field>
+        <Field label="From"><select value={from} onChange={event => { setFrom(event.target.value); setError('') }}>{availableStations.map(station => <option key={station.code} value={station.code}>{station.name}</option>)}</select></Field>
         <button type="button" className="icon-button swap" aria-label="Swap stations" onClick={() => { setFrom(to); setTo(from); setError('') }}><ArrowLeftRight size={19} /></button>
-        <Field label="To"><select value={to} onChange={event => { setTo(event.target.value); setError('') }}>{stations.map(station => <option key={station.code} value={station.code}>{station.name}</option>)}</select></Field>
-        <Field label="Journey date"><input type="date" name="date" required min={demoDate()} defaultValue={query.get('date') ?? demoDate()} /></Field>
+        <Field label="To"><select value={to} onChange={event => { setTo(event.target.value); setError('') }}>{availableStations.map(station => <option key={station.code} value={station.code}>{station.name}</option>)}</select></Field>
+        <Field label="Journey date"><input type="date" name="date" required min={demoDate()} max={lastSearchDate()} defaultValue={query.get('date') ?? demoDate()} /></Field>
         <Field label="Passengers"><select name="party" defaultValue={query.get('party') ?? '1'}>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count} {count === 1 ? 'adult' : 'adults'}</option>)}</select></Field>
         <Field label="Travel class"><select name="class" defaultValue={query.get('class') ?? 'Standard'}><option>Standard</option><option>Business</option></select></Field>
         <Button type="submit"><Search size={18} /> Search trains</Button>
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
-    </form>
+    </form>}
   </Card>
 }
 
@@ -72,33 +89,68 @@ export function Planner() {
 
 export function Results() {
   const [params] = useSearchParams()
+  return <JourneyResults key={params.toString()} query={params.toString()} />
+}
+
+function JourneyResults({ query }: { query: string }) {
   const [sort, setSort] = useState('departure')
   const [filter, setFilter] = useState('all')
+  const [results, setResults] = useState<SearchResult[] | null>(null)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const params = new URLSearchParams(query)
   const from = params.get('from') ?? 'BKC'
   const to = params.get('to') ?? 'ADI'
-  const travelClass = params.get('class') === 'Business' ? 'Business' : 'Standard'
-  const visible = trains.filter(train => filter === 'all' || train.depart < '12:00')
-    .sort((left, right) => sort === 'fare' ? left.fare - right.fare : left.depart.localeCompare(right.depart))
-  const start = stations.findIndex(station => station.code === from)
-  const end = stations.findIndex(station => station.code === to)
-  const valid = start >= 0 && end >= 0 && start !== end
-  const stops = valid ? stations.slice(Math.min(start, end) + 1, Math.max(start, end)) : []
-  if (start > end) stops.reverse()
+  const travelClass = params.get('class') ?? 'Standard'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const rows = await searchRuns(parseJourney(new URLSearchParams(query)), controller.signal)
+        if (!controller.signal.aborted) setResults(rows)
+      } catch (reason) {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Train search is unavailable.')
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [query, retry])
+
+  const visible = (results ?? []).filter(train => filter === 'all' || (filter === 'morning' ? train.depart < '12:00' : train.depart >= '12:00'))
+    .sort((left, right) => sort === 'fare' ? left.fare - right.fare :
+      sort === 'duration' ? left.minutes - right.minutes : left.depart.localeCompare(right.depart))
+
   return <Page title="Train results" description={`${stationName(from)} → ${stationName(to)} · ${params.get('date') ?? demoDate()} · Simulated schedules and fares`}>
-    {valid ? <>
-      <div className="tools-row"><Field label="Sort by"><select value={sort} onChange={event => setSort(event.target.value)}><option value="departure">Departure</option><option value="fare">Lowest fare</option></select></Field>
-        <Field label="Departure"><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Any time</option><option value="morning">Before noon</option></select></Field>
-        <Action tone="secondary" to={`/plan?${params}`}>Edit journey</Action></div>
+    <div className="tools-row"><Field label="Sort by"><select value={sort} onChange={event => setSort(event.target.value)}><option value="departure">Departure</option><option value="fare">Lowest fare</option><option value="duration">Shortest journey</option></select></Field>
+      <Field label="Departure"><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Any time</option><option value="morning">Before noon</option><option value="later">Noon or later</option></select></Field>
+      <Action tone="secondary" to={`/plan?${params}`}>Edit journey</Action>
+    </div>
+    {error ? <><ErrorMessage>{error}</ErrorMessage><Button type="button" onClick={() => { setError(''); setRetry(value => value + 1) }}>Retry search</Button></> : !results ? <Loading /> : <>
+      <p role="status">{visible.length === 0 ? 'No trains match this journey and filters.' : `${visible.length} simulated trains`}</p>
       <div className="stack">{visible.map(train => <Card key={train.id} className="train-result">
-        <div><span className="tag">HSR {train.id}</span><h2>{train.name}</h2><p>{travelClass} · {train.seats} sample seats</p></div>
-        <div><strong>{train.depart} → {train.arrive}</strong><p><Clock3 size={15} /> {train.id === '103' ? '2h 25m' : '2h 07m'} · {stops.length ? stops.map(stop => stop.name).join(', ') : 'Direct'}</p></div>
-        <div><strong>{inr(train.fare + (travelClass === 'Business' ? 900 : 0))}</strong><p>Per passenger</p><Action to={`/seats/${train.id}?${params}`}>Choose seats <ArrowRight size={16} /></Action></div>
+        <div><span className="tag">{train.number}</span><h2>{train.name}</h2><p>{travelClass} · {train.seats} sample seats</p></div>
+        <div><strong>{train.depart} → {train.arrive}</strong><p><Clock3 size={15} /> {Math.floor(train.minutes / 60)}h {train.minutes % 60}m · {train.stops.length ? train.stops.join(', ') : 'Direct'}</p></div>
+        <div><strong>{inr(train.fare)}</strong><p>Estimated per passenger</p>
+          <Action to={isPreview ? `/seats/${train.id}?${params}` : `/seats/${train.id}?${params}&service=${encodeURIComponent(train.number)}`}>{isPreview ? 'Choose seats' : 'Select train'} <ArrowRight size={16} /></Action>
+        </div>
       </Card>)}</div>
-    </> : <><ErrorMessage>Choose two different corridor stations to see available trains.</ErrorMessage><Action to="/plan">Plan a journey</Action></>}
+    </>}
   </Page>
 }
 
 export function Seats() {
+  const [params] = useSearchParams()
+  if (!isPreview) {
+    const service = params.get('service')
+    return <Page title="Choose your seats" description={service ? `${service} · Simulated service selected` : 'Select a simulated service from the planner.'}>
+      <Card><h2>Seat selection preview</h2><p>Live seat selection and booking will be connected in Phase 5.</p><Action to={`/trains?${params}`}>Back to train results</Action></Card>
+    </Page>
+  }
+  return <PreviewSeats />
+}
+
+function PreviewSeats() {
   const { id } = useParams()
   const train = trains.find(item => item.id === id)
   const [params] = useSearchParams()

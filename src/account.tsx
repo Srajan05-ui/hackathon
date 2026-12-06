@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
 import { configurationError, isPreview, supabase } from './data/supabase'
+import { PhoneAccount, phoneAuthEnabled } from './phone-account'
 import { passenger } from './mock'
 import { Action, Button, Card, ErrorMessage, Field, Loading, Modal, Page } from './ui'
 
@@ -12,12 +13,14 @@ export function Account({ mode }: { mode: 'login' | 'register' | 'recover' | 're
   const { session, loading } = useAuth()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const [phoneMode, setPhoneMode] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const register = mode === 'register'
   const recovery = mode === 'recover'
   const reset = mode === 'reset'
+  const canUsePhone = !isPreview && phoneAuthEnabled && (mode === 'login' || register)
   const title = { login: 'Sign in', register: 'Create an account', recover: 'Recover password', reset: 'Set a new password' }[mode]
   const requested = params.get('next') ?? ''
   const destination = /^\/(dashboard|profile|booking|ticket)(\?[^\\]*)?$/.test(requested) ? requested : '/dashboard'
@@ -79,16 +82,20 @@ export function Account({ mode }: { mode: 'login' | 'register' | 'recover' | 're
 
   return <Page title={title} description={isPreview ? 'Account interface preview. Use sample details only.' : 'Manage access to your MAHSR Connect account.'}>
     <Card className="form-card">
-      <form className="stack" onSubmit={submit}>
+      {canUsePhone && <div className="row wrap-row">
+        <Button type="button" tone={phoneMode ? 'secondary' : 'primary'} aria-pressed={!phoneMode} onClick={() => setPhoneMode(false)}>Email</Button>
+        <Button type="button" tone={phoneMode ? 'primary' : 'secondary'} aria-pressed={phoneMode} onClick={() => { setError(''); setMessage(''); setPhoneMode(true) }}>Mobile OTP</Button>
+      </div>}
+      {canUsePhone && phoneMode ? <PhoneAccount register={register} /> : <form className="stack" onSubmit={submit}>
         {register && <Field label="Full name"><input name="name" required maxLength={80} autoComplete="name" /></Field>}
         {!reset && <Field label="Email"><input name="email" type="email" required autoComplete="email" /></Field>}
         {!recovery && <Field label={reset ? 'New password' : 'Password'}><input name="password" type="password" required minLength={register || reset ? 8 : undefined} autoComplete={register || reset ? 'new-password' : 'current-password'} /></Field>}
         <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : recovery ? 'Send reset link' : title}</Button>
-      </form>
+      </form>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {message && <div role="status"><p>{message}</p>{isPreview && <Action to="/dashboard">Open sample dashboard</Action>}</div>}
       <p><Action to={mode === 'login' ? '/register' : '/login'} tone="light">{mode === 'login' ? 'New passenger? Create an account' : 'Back to sign in'}</Action></p>
-      {mode === 'login' && !isPreview && <Action to="/recover" tone="light">Forgot password?</Action>}
+      {mode === 'login' && !isPreview && !phoneMode && <Action to="/recover" tone="light">Forgot password?</Action>}
     </Card>
   </Page>
 }
@@ -154,7 +161,8 @@ export function ProfilePage() {
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!details ? !error && <Loading /> : <form className="stack" onSubmit={save}>
         <Field label="Display name"><input name="name" required maxLength={80} defaultValue={details.display_name} /></Field>
-        <Field label="Email"><input type="email" value={session?.user.email ?? passenger.email} readOnly /></Field>
+        {session?.user.phone && <Field label="Mobile number"><input type="tel" value={session.user.phone} readOnly /></Field>}
+        {(session?.user.email || isPreview) && <Field label="Email"><input type="email" value={session?.user.email ?? passenger.email} readOnly /></Field>}
         <Field label="Preferred language"><select name="locale" defaultValue={details.locale}>{Object.entries(languages).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></Field>
         <Button type="submit" disabled={busy}>{isPreview ? 'Preview profile update' : 'Save profile'}</Button>
       </form>}

@@ -7,7 +7,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
 insert into public.bookings (owner_id, run_id, from_sequence, to_sequence, reference, idempotency_key, total_paise, status)
 select '0f000000-0000-4000-8000-000000000001', id, 1, 3, 'PHASE3-SQL-TEST',
   '0f000000-0000-4000-8000-000000000003', 245000, 'confirmed'
-from public.train_runs where service_date = date '2026-12-06';
+from public.train_runs where service_date = date '2026-12-06'
+  and train_id = (select id from public.trains where train_number = 'HSR-101');
 
 insert into public.booking_passengers (booking_id, seat_id, display_name, fare_paise)
 select booking.id, seat.id, 'Synthetic passenger', 245000

@@ -17,3 +17,5 @@ The `mahsr-public-documents` database is initialized from JSON under `src/data/`
 PostgreSQL supplies the authoritative station and train IDs when Phase 4 connects the search. Documents may refer to stations by code. Keep inventory and passenger identity in PostgreSQL and Auth. Railway event payloads can use PostgreSQL JSONB when they require variable fields alongside run IDs.
 
 See [database design](database.md) and [auth setup](auth.md).
+
+Phase 4 expands the corridor seed to all 12 planned stations. Station codes are application identifiers. The separate `supabase/seeds/search_timetable.sql` fixture creates a 90-day demonstration timetable in both directions. Service numbers, times, seat counts and fare calculations are simulated. [NHSRCL corridor FAQ](https://nhsrcl.in/en/faqs)

@@ -1,8 +1,14 @@
 export const stations = [
   { code: 'BKC', name: 'Mumbai BKC', region: 'Maharashtra' },
   { code: 'THN', name: 'Thane', region: 'Maharashtra' },
+  { code: 'VR', name: 'Virar', region: 'Maharashtra' },
+  { code: 'BOR', name: 'Boisar', region: 'Maharashtra' },
+  { code: 'VAPI', name: 'Vapi', region: 'Gujarat' },
+  { code: 'BIL', name: 'Bilimora', region: 'Gujarat' },
   { code: 'SUR', name: 'Surat', region: 'Gujarat' },
+  { code: 'BH', name: 'Bharuch', region: 'Gujarat' },
   { code: 'BRC', name: 'Vadodara', region: 'Gujarat' },
+  { code: 'AN', name: 'Anand/Nadiad', region: 'Gujarat' },
   { code: 'ADI', name: 'Ahmedabad', region: 'Gujarat' },
   { code: 'SBI', name: 'Sabarmati', region: 'Gujarat' },
 ]

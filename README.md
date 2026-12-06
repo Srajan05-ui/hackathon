@@ -4,7 +4,7 @@ MAHSR Connect is Srajan's NavUtkarsh × Leo Hackathon 2026 project for Problem S
 
 ## Project status
 
-The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 3 adds Supabase authentication, the PostgreSQL schema and a local public document store. Railway screens continue to use simulated data.
+The [repository audit and roadmap](docs/phase-0-audit.md) record the starting point and phase gates. Phase 4 connects journey planning to the PostgreSQL simulated timetable. The project also supports Supabase email authentication, optional SMS OTP and a public document store.
 
 | Topic | Documents |
 | --- | --- |
@@ -35,3 +35,15 @@ npm run test:e2e
 ```
 
 With system Chromium, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Playwright starts Vite or reuses the running frontend. The demo uses an illustrative generated train image.
+
+## Phase 4 journey search
+
+On a configured development Supabase project, apply migrations and seed the corridor and simulated timetable. A fresh `supabase start` loads the seed files from `supabase/config.toml`. On an existing local database, run `supabase migration up --local`, then apply the updated corridor and search seeds in that order. No production train or fare feed is used.
+
+```sh
+docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/seeds/corridor.sql
+docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/seeds/search_timetable.sql
+docker exec -i supabase_db_mahsr-connect psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4.sql
+```
+
+For the configured browser tests, provide the local Supabase URL and public key, set `VITE_ENABLE_PHONE_OTP=true` and run `MAHSR_SEARCH_E2E=1 npm run test:e2e -- tests/phase4.spec.ts`. The mobile test intercepts OTP requests and uses a synthetic code. The planner test uses the real seeded Data API. Real SMS delivery requires a configured sender. Search, fares and any later payment flow use simulated data and no live gateway.

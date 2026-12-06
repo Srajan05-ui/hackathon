@@ -15,9 +15,10 @@ export function StationGuide() {
 
 function StationNavigator({ params }: { params: URLSearchParams }) {
   const { t } = useTranslation()
-  const { facilities, paths } = use(stationGuide)
+  const { layouts } = use(stationGuide)
   const initialStation = stations.find(station => station.code === params.get('station')) ?? stations[0]
-  const [station, setStation] = useState(initialStation.code)
+  const [station, setStation] = useState<string>(initialStation.code)
+  const { facilities, paths, floors, description } = layouts[station]
   const [start, setStart] = useState('entrance')
   const requested = facilities.find(item => item.id === params.get('destination'))?.id
   const [destination, setDestination] = useState(requested ?? coachDestination(params.get('platform'), params.get('coach')) ?? (params.has('station') ? 'help' : 'gate-b'))
@@ -25,14 +26,21 @@ function StationNavigator({ params }: { params: URLSearchParams }) {
   const locations = new Map(facilities.map(facility => [facility.id, facility]))
   const route = findWalkingRoute(paths, start, destination, accessible)
   const selectedStation = stations.find(item => item.code === station) ?? stations[0]
+  function changeStation(code: string) {
+    const next = layouts[code]
+    if (!next.facilities.some(facility => facility.id === start)) setStart('entrance')
+    if (!next.facilities.some(facility => facility.id === destination)) setDestination('help')
+    setStation(code)
+  }
+
   const selected = locations.get(destination)
   const directions = route?.steps.map(step => t(step.kind === 'walk' ? 'Walk to {{place}} · {{metres}} m' : 'Take the {{kind}} to {{place}} · {{metres}} m', {
     place: locations.get(step.to)?.name, kind: t(step.kind), metres: step.metres,
   })) ?? []
 
-  return <Page title="Station guide" description={`${selectedStation.name} · Simulated two-level layout`}>
+  return <Page title="Station guide" description={`${selectedStation.name} · ${description} · Simulated layout`}>
     <div className="row wrap-row">
-      <Field label="Station"><select value={station} onChange={event => setStation(event.target.value)}>
+      <Field label="Station"><select value={station} onChange={event => changeStation(event.target.value)}>
         {stations.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
       </select></Field>
       <Action to="/map" tone="light">Open corridor map</Action>
@@ -40,12 +48,12 @@ function StationNavigator({ params }: { params: URLSearchParams }) {
     <div className="station-navigation section-gap">
       <Card>
         <h2>{t("Station map")}</h2>
-        <p className="muted">Select a map marker or use the destination list.</p>
-        <svg className="station-diagram" viewBox="0 0 716 249" aria-label="Interactive station layout">
+        <p className="muted">Facility locations and walking distances are simulated. Select a marker or use the destination list.</p>
+        <svg className="station-diagram" viewBox="0 0 716 249" aria-label={`Interactive station layout for ${selectedStation.name}`}>
           <rect x="8" y="12" width="310" height="230" rx="12" fill="#eef5fd" />
           <rect x="341" y="12" width="367" height="230" rx="12" fill="#eef7f1" />
-          <text x="25" y="41" className="map-floor-label">Ground level</text>
-          <text x="358" y="41" className="map-floor-label">Platform level</text>
+          <text x="25" y="41" className="map-floor-label">{floors[0]}</text>
+          <text x="358" y="41" className="map-floor-label">{floors[1]}</text>
           {paths.map(path => {
             const first = locations.get(path.start)!
             const last = locations.get(path.end)!

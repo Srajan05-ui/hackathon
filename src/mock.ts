@@ -1,4 +1,4 @@
-export const stations = [
+const corridorStations = [
   { code: 'BKC', name: 'Mumbai BKC', region: 'Maharashtra' },
   { code: 'THN', name: 'Thane', region: 'Maharashtra' },
   { code: 'VR', name: 'Virar', region: 'Maharashtra' },
@@ -11,7 +11,8 @@ export const stations = [
   { code: 'AN', name: 'Anand/Nadiad', region: 'Gujarat' },
   { code: 'ADI', name: 'Ahmedabad', region: 'Gujarat' },
   { code: 'SBI', name: 'Sabarmati', region: 'Gujarat' },
-]
+] as const
+export const stations = [...corridorStations]
 
 export const trains = [
   { id: '101', name: 'Corridor Express', depart: '08:00', arrive: '10:07', fare: 2450 },

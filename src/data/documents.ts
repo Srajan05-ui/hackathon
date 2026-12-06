@@ -1,5 +1,5 @@
 import faq from './faq.json'
-import stationGuides from './station-guides.json'
+import { stationLayouts } from './station-layouts'
 
 let database: Promise<IDBDatabase> | undefined
 
@@ -35,6 +35,6 @@ async function readDocument<T extends { version: number }>(key: string, bundled:
   }
 }
 
-export const stationGuide = readDocument('station-guides', stationGuides)
+export const stationGuide = readDocument('station-guides', stationLayouts)
 
 export const assistantFaq = readDocument('faq:en', faq)

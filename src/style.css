@@ -30,7 +30,7 @@ button, select { cursor: pointer; }
 .site-header { background: #fff; border-bottom: 1px solid #e1e9f2; }
 .header-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; white-space: nowrap; text-decoration: none; }
-.brand-mark { display: grid; place-items: center; border-radius: 10px; width: 37px; height: 37px; background: var(--blue); color: #fff; }
+.brand-mark { display: block; flex: none; border-radius: 10px; }
 .brand-accent { color: var(--blue); }
 nav { display: flex; gap: clamp(12px, 2vw, 30px); align-items: center; }
 nav a { min-height: 44px; display: inline-flex; align-items: center; font-size: .91rem; font-weight: 650; color: #334a63; white-space: nowrap; }

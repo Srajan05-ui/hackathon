@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 
-const shell = ['/index.html', '/offline.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/rail-hero.webp']
+const shell = ['/index.html', '/offline.html', '/manifest.webmanifest', '/mahsr-rail-192.png', '/mahsr-rail-512.png', '/rail-hero.webp']
 const assets = (await readdir('dist/assets')).sort().map(name => `/assets/${name}`)
 const files = [...shell, ...assets]
 const hash = createHash('sha256')

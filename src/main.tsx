@@ -1,7 +1,7 @@
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Menu, TrainFront, UserRound, X } from 'lucide-react'
+import { ArrowLeft, Menu, UserRound, X } from 'lucide-react'
 import { Account, ProfilePage } from './account'
 import { AuthProvider, RequirePassenger, useAuth } from './auth'
 import { Landing, Planner, Results } from './journey'
@@ -28,7 +28,7 @@ const navigation = [
 ]
 
 function Brand() {
-  return <Link to="/" className="brand"><span className="brand-mark"><TrainFront size={21} /></span><span>MAHSR<span className="brand-accent"> Connect</span></span></Link>
+  return <Link to="/" className="brand"><img className="brand-mark" src="/mahsr-rail-192.png" width={37} height={37} alt="" /><span>MAHSR<span className="brand-accent"> Connect</span></span></Link>
 }
 
 function Header() {

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const screens = [
-  ['/', 'Your journey. Connected.'],
+  ['/', 'Book your high-speed train'],
   ['/login', 'Sign in'],
   ['/register', 'Create an account'],
   ['/dashboard', 'My journey'],
@@ -26,7 +26,9 @@ for (const width of [320, 768, 1440]) {
     for (const [path, heading] of screens) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
+      const back = page.getByRole('button', { name: 'Back', exact: true })
+      if (path === '/') await expect(back).toHaveCount(0)
+      else await expect(back).toBeVisible()
       const pageWidth = await page.locator('html').evaluate(node => node.scrollWidth)
       expect(pageWidth, path).toBeLessThanOrEqual(width)
     }

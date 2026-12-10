@@ -54,7 +54,7 @@ function BackButton() {
   const hasPreviousPage = Number(window.history.state?.idx ?? 0) > 0
   const fallback = pathname === '/ticket' ? '/bookings' : pathname.startsWith('/seats/') ? `/trains${search}` : '/'
   return <div className="wrap page-back no-print">
-    <Button type="button" tone="secondary" disabled={!hasPreviousPage && pathname === '/'}
+    <Button type="button" tone="secondary"
       onClick={() => hasPreviousPage ? navigate(-1) : navigate(fallback, { replace: true })}><ArrowLeft size={16} /> Back</Button>
   </div>
 }
@@ -69,7 +69,7 @@ function App() {
     <a className="skip" href="#main" onClick={event => { event.preventDefault(); document.getElementById("main")?.focus() }}>{t('Skip to main content')}</a>
     <Header key={pathname} />
     <main id="main" tabIndex={-1}>
-      <BackButton />
+      {pathname !== '/' && <BackButton />}
       <PwaControls />
       <Suspense fallback={<Loading />}>
         <Routes>

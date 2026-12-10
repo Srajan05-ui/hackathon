@@ -38,7 +38,7 @@ function JourneyForm() {
   }
 
   return <Card className="trip-card">
-    <h2>Find your train</h2>
+    <h2><TrainFront size={22} aria-hidden="true" /> Find your train</h2>
     {stationError && <><ErrorMessage>{stationError}</ErrorMessage><Button type="button" onClick={() => { setStationError(''); setStationRetry(retries => retries + 1) }}>Retry station list</Button></>}
     {!stationError && !availableStations.length && <Loading />}
     {availableStations.length > 0 && <form onSubmit={search}>
@@ -49,7 +49,7 @@ function JourneyForm() {
         <Field label="Journey date"><input type="date" name="date" required min={demoDate()} max={lastSearchDate()} defaultValue={query.get('date') ?? demoDate()} /></Field>
         <Field label="Passengers"><select name="party" defaultValue={query.get('party') ?? '1'}>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count} {count === 1 ? 'adult' : 'adults'}</option>)}</select></Field>
         <Field label="Travel class"><select name="class" defaultValue={query.get('class') ?? 'Standard'}><option>Standard</option><option>Business</option></select></Field>
-        <Button type="submit"><Search size={18} /> Search trains</Button>
+        <Button type="submit" className="trip-submit"><Search size={20} aria-hidden="true" /> Search trains</Button>
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
     </form>}
@@ -67,8 +67,8 @@ export function Landing() {
     <section className="hero">
       <div className="wrap hero-content">
         <span className="hero-label"><TrainFront size={15} /> Mumbai–Ahmedabad High-Speed Rail</span>
-        <h1>Your journey.<br /><span>Connected.</span></h1>
-        <p>Plan your trip, find your way around the station and follow your train from departure to arrival.</p>
+        <h1>Book your<br /> high-speed train</h1>
+        <p>Search trains, compare fares and choose your seat for a trip between Mumbai and Ahmedabad.</p>
       </div>
     </section>
     <div className="wrap landing-content">
